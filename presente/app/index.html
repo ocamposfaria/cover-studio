@@ -7,7 +7,7 @@
 * { box-sizing:border-box; margin:0 }
 html,body { height:100%; background:var(--noite); color:var(--neve); font:14px/1.5 Menlo,ui-monospace,monospace; overflow:hidden; user-select:none; cursor:default }
 body { display:grid; grid-template-columns:minmax(500px,1.2fr) minmax(400px,1fr) }
-#cena { position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(#1a1232 50%,#eef2fb 50%); min-width:0; min-height:0 }
+#cena { position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(#1a1232 50%,#f4f7fd 50%); min-width:0; min-height:0 }
 canvas { image-rendering:pixelated }
 #dica { position:absolute; pointer-events:none; background:var(--neve); color:var(--noite); padding:3px 8px; font-size:12px; font-weight:700; white-space:nowrap; transform:translate(-50%,-150%); display:none }
 main { overflow-y:auto; background:var(--painel); border-left:4px solid var(--borda); padding:24px }
@@ -41,19 +41,22 @@ input[type=range] { accent-color:var(--ouro); width:100% }
 #carta h1 { color:#a3213a; font-size:25px; margin-bottom:10px } #carta p { white-space:pre-wrap } #carta .de { text-align:right; font-weight:700; margin:4px 0 12px; min-height:1.6em }
 .fala { background:#2c234c; padding:16px 18px; margin-top:14px; box-shadow:inset -3px -3px 0 #1f1836, inset 3px 3px 0 #6550a0 } .fala li { margin:8px 0 } .fala ol { padding-left:24px }
 #boneco { width:calc(72px * var(--px,3)); image-rendering:pixelated; margin-top:16px; display:block }
-#acoes { position:absolute; display:grid; grid-template-columns:repeat(3,auto); gap:4px; transform:translate(-50%,-100%); padding:6px 6px 12px } #acoes[hidden] { display:none }
+#acoes { position:absolute; display:grid; grid-template-columns:repeat(2,auto); gap:4px; transform:translate(-50%,-100%); padding:6px 6px 12px } #acoes[hidden] { display:none }
 #acoes button { background:#1f1836; color:var(--neve); font-size:12px; font-weight:700; padding:6px 9px; white-space:nowrap; box-shadow:inset -2px -2px 0 #120d20, inset 2px 2px 0 #6550a0 } #acoes button:hover { background:var(--vermelho) }
-#som { position:absolute; left:14px; top:12px; font-size:12px; padding:4px 6px }
+#maquina { position:absolute; inset:0; overflow:hidden; z-index:2 } #maquina[hidden] { display:none } #maquina canvas { display:block; image-rendering:pixelated; cursor:grab } #dica { z-index:3 }
+.pecas { display:flex; flex-wrap:wrap; gap:6px } .peca { background:#2c234c; padding:6px 10px; font-size:12px; font-weight:700; box-shadow:inset -2px -2px 0 #1f1836, inset 2px 2px 0 #6550a0 } .peca.ouro { color:var(--ouro) } .peca:hover { background:var(--borda) } .peca.on { background:var(--vermelho); color:#fff }
+#som { position:absolute; z-index:3; left:14px; top:12px; font-size:12px; padding:4px 6px }
 #espia { background:#2c234c; margin-top:24px; padding:18px 20px; min-height:112px; box-shadow:inset -3px -3px 0 #1f1836, inset 3px 3px 0 #6550a0 }
 #aviso { z-index:6; position:fixed; right:24px; bottom:20px; background:var(--ouro); color:var(--noite); font-weight:700; padding:8px 14px } #aviso:empty { display:none }
 </style>
-<div id="cena"><canvas id="c" width="200" height="190" role="img" aria-label="Árvore de Natal em pixel art; cada bolinha é uma música"></canvas><div id="dica"></div><div id="acoes" hidden></div><button id="som" class="fraco"></button></div>
+<div id="cena"><canvas id="c" width="200" height="190" role="img" aria-label="Árvore de Natal em pixel art; cada bolinha é uma música"></canvas><div id="dica"></div><div id="acoes" hidden></div><div id="maquina" hidden><canvas role="img" aria-label="Modelo 3D da interface de áudio; arraste para girar"></canvas></div><button id="som" class="fraco"></button></div>
 <main id="painel"></main>
 <div id="presente" hidden></div>
 <div id="aviso" role="status"></div>
 <script src="dados.js"></script>
 <script src="bichos.js"></script>
 <script src="som.js"></script>
+<script src="maquina.js"></script>
 <script>
 const M = DADOS.musicas, $ = id => document.getElementById(id);
 const CORES = ['#e63946','#4cc9f0','#cdb4fe','#ff8c42','#f9c74f','#adb5bd','#9d4edd','#ff70a6','#bc6c25','#80ffdb','#4c6ef5','#f1faee','#ff4fd8'];
@@ -68,6 +71,7 @@ const bola = m => { const b = el('i', { className:'bola' }); b.style.background 
 
 /* ---------- painel ---------- */
 function inicio() {
+  Maquina.fecha();
   if (atual) app('parar'); if (ligada) app('desligar'); atual = null; if ($('presente').hidden) Som.musica(true);
   const p = $('painel'); p.replaceChildren(
     el('h1', { textContent: DADOS.para ? `feliz natal, ${DADOS.para}!` : 'Feliz Natal!' }));
@@ -75,6 +79,7 @@ function inicio() {
     el('p', { style:'margin-top:8px', textContent:`${sabe.size} de ${M.length} acesas` }),
     el('div', { className:'linha', style:'margin-top:14px' },
       el('button', { className:'botao', textContent:'Como começar', onclick:() => tutorial(0) }),
+      el('button', { className:'botao sec', textContent:'Conhecer a interface', onclick:Maquina.abre }),
       el('button', { className:'botao sec', textContent:'Reabrir o presente', onclick:presente })));
   p.append(el('div', { id:'espia' })); espiar(-1);
   p.scrollTop = 0;
@@ -174,14 +179,15 @@ function andamento(t, d, on) {
 
 /* ---------- tutorial ---------- */
 const PASSOS = [
-  ['Ligue tudo', ['Conecte a interface no Mac com o cabo USB.', 'Ligue a guitarra na entrada 1. Se tiver um botão INST ou Hi-Z, aperte.', 'Ligue o fone na interface e comece com o volume baixo.']],
-  ['Ouça o seu som', ['Escolha uma música na árvore e clique em Ligar guitarra.', 'Na primeira vez o Mac pede para usar o microfone: permita. É a sua guitarra.', 'Toque forte e gire o ganho da interface até a barra subir bem, sem ficar vermelha.']],
+  ['Ligue tudo', ['Conecte a interface no Mac com o cabo USB.', 'Ligue a guitarra na entrada INST 2, na frente da interface.', 'Ligue o fone na interface, com o OUTPUT baixo. Deixe o botão DIRECT MONITOR solto.']],
+  ['Ouça o seu som', ['Escolha uma música na árvore e clique em Ligar guitarra.', 'Na primeira vez o Mac pede para usar o microfone: permita. É a sua guitarra.', 'Toque forte e gire o GAIN 2 da interface até a barra subir bem, sem ficar vermelha.']],
   ['Afine', ['Cada música mostra a afinação dela.', 'Toque uma corda solta por vez e gire a tarraxa até o ponteiro parar no verde.', 'Clique numa corda na tela para ouvir a nota certa.']],
   ['Escute antes', ['Aperte Tocar e suba a Guitarra para 100% para ouvir a parte dela.', 'Clique em Procurar a tab para ver onde pôr os dedos.', 'Escolha um pedacinho só, como o riff do começo.']],
   ['Toque devagar', ['Baixe a Velocidade para 50% ou 60%.', 'Marque o início e o fim do trecho para ele repetir sozinho.', 'Saiu limpo? Suba um pouco a velocidade e repita.']],
   ['Agora é com você', ['Volte a Guitarra para 0% e toque com a banda.', 'Aprendeu? Clique em Já sei tocar e a bolinha acende.', 'Quer gravar? Abrir no GarageBand leva você ao projeto da música.']],
 ];
 function tutorial(i) {
+  Maquina.fecha();
   Som.fx('clica');
   const [t, itens] = PASSOS[i], ol = el('ol'); itens.forEach(x => ol.append(el('li', { textContent:x })));
   const b = el('canvas', { id:'boneco', width:72, height:40 }), k = b.getContext('2d'), r = (c, ...a) => R(c, ...a, k); let n = 0, vivo = false;
@@ -197,7 +203,7 @@ function tutorial(i) {
   $('painel').replaceChildren(el('button', { className:'fraco', textContent:'◀ Voltar para a árvore', onclick:inicio }), b,
     el('div', { className:'fala' }, el('p', { className:'fraco', textContent:`Passo ${i + 1} de ${PASSOS.length}` }), el('h1', { textContent:t }), ol),
     el('div', { className:'linha', style:'margin-top:16px' },
-      i ? el('button', { className:'botao sec', textContent:'Voltar', onclick:() => tutorial(i - 1) }) : '',
+      i ? el('button', { className:'botao sec', textContent:'Voltar', onclick:() => tutorial(i - 1) }) : el('button', { className:'botao sec', textContent:'Conhecer a interface', onclick:Maquina.abre }),
       el('button', { className:'botao', textContent: i < PASSOS.length - 1 ? 'Próximo' : 'Escolher uma música', onclick:() => i < PASSOS.length - 1 ? tutorial(i + 1) : inicio() })));
   $('painel').scrollTop = 0;
 }
@@ -212,9 +218,9 @@ function presente() {
     r('#120d20', 0, 0, 160, 100); for (let i = 0; i < 60; i++) if (rnd(i + (n >> 3)) > .25) r('#5c659f', rnd(i) * 160, rnd(i + 50) * 100, 1, 1);
     const s = abriu < 0 && n % 34 < 10 ? (n % 2 ? 1 : -1) : 0, x = 58 + s, y = 44, a = abriu < 0 ? 0 : n - abriu, sobe = a * 5;
     if (a > 2) for (let i = 0; i < 9; i++) { k.globalAlpha = .25; r('#ffe98a', 80 - 20 - i * 2, y - i * 5, 40 + i * 4, 5); k.globalAlpha = 1 }
-    r('#0a0712', x, y, 44, 34); r('#2a1f45', x, y, 40, 32); r('#c42b48', x + 18, y, 8, 34); r('#8a1830', x + 24, y, 2, 34);
-    const ty = y - 8 - sobe; r('#0a0712', x - 3, ty, 50, 9); r('#3a2c5c', x - 3, ty, 48, 7); r('#c42b48', x + 18, ty, 8, 9);
-    r('#c42b48', x + 9, ty - 8, 11, 8); r('#6d1226', x + 12, ty - 5, 5, 3); r('#c42b48', x + 24, ty - 8, 11, 8); r('#6d1226', x + 27, ty - 5, 5, 3); r('#8a1830', x + 19, ty - 5, 6, 5);
+    r('#0a0712', x - 1, y, 46, 35); r('#191130', x, y, 44, 34); r('#2a1f4a', x, y, 40, 33); r('#4d3c80', x, y, 1, 33); [[5,12],[30,10],[11,22],[33,24],[4,27]].forEach(([a, b]) => { r('#6d55a8', x + a, y + b, 2, 2); r('#6d55a8', x + a + 3, y + b, 2, 2); r('#6d55a8', x + a, y + b + 1, 5, 2); r('#6d55a8', x + a + 1, y + b + 3, 3, 1); r('#6d55a8', x + a + 2, y + b + 4, 1, 1) }); r('#c42b48', x + 18, y, 8, 34); r('#8a1830', x + 24, y, 2, 34); r('#ff6d86', x + 18, y, 1, 34);
+    const ty = y - 8 - sobe; r('#0a0712', x - 3, ty, 50, 9); r('#3a2c5c', x - 3, ty, 48, 7); r('#6550a0', x - 3, ty, 48, 1); r('#231842', x - 3, ty + 6, 50, 2); r('#c42b48', x + 18, ty, 8, 9); r('#ff6d86', x + 18, ty, 1, 8);
+    r('#c42b48', x + 9, ty - 8, 11, 8); r('#6d1226', x + 12, ty - 5, 5, 3); r('#c42b48', x + 24, ty - 8, 11, 8); r('#6d1226', x + 27, ty - 5, 5, 3); r('#ff6d86', x + 10, ty - 8, 8, 1); r('#ff6d86', x + 25, ty - 8, 8, 1); r('#a3213a', x + 19, ty - 6, 6, 6); r('#ff6d86', x + 19, ty - 6, 5, 1);
     if (abriu >= 0 && a < 12) for (let i = 0; i < 6; i++) fa.push([80, 42, Math.random() * 6 - 3, -Math.random() * 4 - 1, CORES[i * a % CORES.length]]);
     if (a > 1) for (let i = 0; i < 7; i++) morcego(75 + (i - 3) * a * 1.1, 38 - a * (1.1 + rnd(i) * 1.2) + Math.sin(a / 2 + i) * 3, (n + i) % 6 < 3, k, '#8b6fc4');
     for (const f of fa) { f[0] += f[2]; f[1] += f[3]; f[3] += .16; r(f[4], f[0], f[1], 2, 2) } n++;
@@ -252,69 +258,102 @@ const cv = $('c'), g = cv.getContext('2d'), W = 200, H = 190, CX = 100;
 const R = (c, x, y, w = 1, h = 1, k = g) => { k.fillStyle = c; k.fillRect(Math.round(x), Math.round(y), w, h) };
 const rnd = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s) };
 const CAMADAS = [[30,72,2,30],[58,110,12,46],[95,152,22,64]];
-const POS = []; [[48,2,14],[60,3,22],[76,4,24],[90,5,33],[106,5,43],[122,6,42],[140,7,55]].forEach(([y,n,h]) => {
+const POS = []; [[48,2,14],[60,3,22],[76,4,24],[90,5,33],[106,6,43],[122,6,42],[140,7,55]].forEach(([y,n,h]) => {
   for (let i = 0; i < n; i++) POS.push([Math.round(CX + (i / (n-1) * 2 - 1) * (h - 6)), y + (i % 2) * 2]) });
 const fundo = Object.assign(document.createElement('canvas'), { width:W, height:H });
 const semCordas = Object.assign(document.createElement('canvas'), { width:9, height:60 });
 (function pintar() {
   const k = fundo.getContext('2d'), r = (c, x, y, w, h) => R(c, x, y, w, h, k);
-  ['#1a1232','#231842','#2e2054','#3b2a68','#4a367c'].forEach((c, i) => r(c, 0, i * 34, W, 40));
-  for (let y = -13; y <= 13; y++) { const h = Math.round(Math.sqrt(13.5 ** 2 - y * y)); r('#efe6d2', 168 - h, 42 + y, h * 2, 1) }   // lua
-  [[160,36,5,4],[172,45,6,5],[164,49,3,2],[173,33,3,3]].forEach(a => r('#d8cbb6', ...a));
-  for (let x = 0; x < W; x++) { const h = 14 + Math.round(5 * Math.sin(x / 17) + 3 * Math.sin(x / 7)); r('#2a1d4b', x, 160 - h, 1, h) }  // morros
-  for (let x = 0; x < W; x++) { const y = 158 + Math.round(2 * Math.sin(x / 21)); r('#eef2fb', x, y, 1, H - y); if (rnd(x) > .6) r('#c9d3ee', x, y + 6 + rnd(x + 9) * 22, 2, 1) }
-  r('#c9d3ee', 48, 166, 104, 4); r('#5b3419', 94, 150, 12, 17); r('#7a4a26', 95, 150, 4, 17);               // tronco
-  for (const [a, b, h0, h1] of CAMADAS) for (let y = a; y < b; y++) {
-    const h = Math.round(h0 + (y - a) / (b - a) * (h1 - h0)) + (y % 4 < 2 ? 1 : -1);
-    for (let x = -h; x <= h; x++) { const q = rnd(x * 7 + y * 131), t = x / h + q * .5;
-      r(y > b - 3 && q > .45 ? '#dfe8f8' : t < -.15 ? '#35865a' : t < .6 ? '#226647' : '#174a38', CX + x, y, 1, 1) } }
-  // guitarra
-  const x = 24; r('#2a1a10', x - 3, 82, 6, 10); r('#d9dfee', x - 5, 84, 2, 1); r('#d9dfee', x - 5, 87, 2, 1); r('#d9dfee', x - 5, 90, 2, 1);
-  r('#8a5a33', x - 2, 92, 4, 46); for (let y = 96; y < 134; y += 5) r('#d8c9a0', x - 2, y, 4, 1);
-  for (let i = 0; i < 40; i++) { const w = 4 + Math.round(i * .36), v = i > 20 ? Math.round((i - 20) * .55) : 0; // corpo em V
-    r('#0d0a16', x - w - 1, 129 + i, w - v + 1, 1); r('#0d0a16', x + v, 129 + i, w - v + 2, 1); r('#33284f', x - w, 129 + i, 2, 1); r('#a3213a', x + w - 1, 129 + i, 1, 1) }
-  r('#8a5a33', x - 2, 129, 4, 5); r('#f1ead6', x - 4, 136, 8, 3); r('#f1ead6', x - 4, 142, 8, 3); r('#d9dfee', x - 4, 147, 8, 2);
+  const CEU = ['#171030','#1f1540','#291c50','#352560','#443072','#553c84']; CEU.forEach((c, i) => r(c, 0, i * 28, W, 30));
+  for (let i = 1; i < 6; i++) for (let y = -4; y < 4; y++) for (let x = 0; x < W; x++) if (y < 0 ? (x + y * 3 + 90) % (y < -2 ? 8 : 4) === 0 : (x + y * 3 + 90) % (y > 1 ? 8 : 4) === 0) r(CEU[y < 0 ? i : i - 1], x, i * 28 + y, 1, 1);   // degradê pontilhado
+  for (const [a, o] of [[21, .07], [18, .10]]) { k.globalAlpha = o; for (let y = -a; y <= a; y++) { const h = Math.round(Math.sqrt(a * a - y * y)); r('#ffe9c4', 168 - h, 42 + y, h * 2, 1) } } k.globalAlpha = 1;   // halo
+  for (let y = -13; y <= 13; y++) { const h = Math.round(Math.sqrt(13.5 ** 2 - y * y)); r('#d9c9ac', 168 - h, 42 + y, h * 2, 1); const l = Math.round(Math.sqrt(Math.max(0, 12.5 ** 2 - (y + 1) ** 2))); r('#f6edd8', 167 - h + 1, 42 + y, Math.max(0, h + l - 3), 1) }   // lua
+  [[159,36,6,5],[171,46,6,5],[163,49,4,3],[173,34,3,3],[168,40,2,2]].forEach(([a, b, w, h]) => { r('#dccdb0', a, b + 1, w, h - 2); r('#dccdb0', a + 1, b, w - 2, h); r('#c6b592', a + 1, b, w - 2, 1) });
+  for (const [a, b, w] of [[140,58,26],[148,60,34],[168,62,22],[6,66,24],[0,68,18],[14,70,26]]) { k.globalAlpha = .45; r('#6a4f98', a, b, w, 1); r('#6a4f98', a + 3, b - 1, w - 9, 1); k.globalAlpha = 1 }   // nuvenzinhas
+  for (let x = 0; x < W; x++) { const h = 24 + Math.round(6 * Math.sin(x / 23 + 2) + 3 * Math.sin(x / 9)); r('#3a2966', x, 160 - h, 1, h) }
+  for (let x = 0; x < W; x++) { const h = 13 + Math.round(5 * Math.sin(x / 17) + 3 * Math.sin(x / 7)); r('#241842', x, 160 - h, 1, h) }  // morros
+  for (let i = 0; i < 26; i++) { const x = Math.round(rnd(i + 3) * W), h = 7 + Math.round(rnd(i + 60) * 8), y = 158 - 10 - Math.round(5 * Math.sin(x / 17) + 3 * Math.sin(x / 7)); for (let j = 0; j < h; j++) { const w = 1 + ((j % 4) + (j >> 2)); r('#1a1133', x - w + 1, y - h + j, w * 2 - 1, 1) } r('#1a1133', x, y, 1, 4) }   // pinheirinhos
+  for (let x = 0; x < W; x++) { const y = 158 + Math.round(2 * Math.sin(x / 21)), z = 172 + Math.round(3 * Math.sin(x / 26 + 2)); r('#ffffff', x, y, 1, 2); r('#eaf0fb', x, y + 2, 1, H - y); r('#dfe7f7', x, z, 1, 1); r('#f4f7fd', x, z + 1, 1, H - z); if (rnd(x) > .72) r('#cdd8f0', x, y + 6 + rnd(x + 9) * 22, 2, 1); if (rnd(x + 300) > .85) r('#fff', x, y + 4 + rnd(x + 19) * 24, 1, 1) }
+  const sombra = (cx, y, w) => { for (const [d, f, c] of [[-2, .7, '#d3dcf2'], [-1, .92, '#c3cfea'], [0, 1, '#b7c4e4'], [1, .9, '#c3cfea'], [2, .62, '#d3dcf2']]) r(c, cx - w * f / 2, y + d, Math.round(w * f), 1) };
+  sombra(100, 168, 104); sombra(24, 177, 40); sombra(176, 171, 46); sombra(60, 178, 42); sombra(132, 177, 42);
+  r('#4a2a15', 93, 148, 14, 20); r('#6b4024', 94, 148, 11, 20); r('#8a5732', 95, 148, 3, 19); [[99,152,4],[96,157,3],[101,160,3],[97,164,4]].forEach(([a, b, h]) => r('#4a2a15', a, b, 1, h)); r('#4a2a15', 91, 166, 18, 2); r('#fff', 90, 168, 20, 1);   // tronco
+  // árvore: galhos em escama, luz vindo da esquerda
+  const VERDE = ['#0f3a31','#164a3a','#1f6146','#2c7a54','#419866','#63b87c'];
+  for (const [n, [a, b, h0, h1]] of CAMADAS.entries()) for (let y = a; y < b + 3; y++) {
+    const u = (y - a) / (b - a), h = Math.round(h0 + Math.min(1, u) * (h1 - h0));
+    for (let x = -h; x <= h; x++) {
+      const col = Math.floor((x + 400 + n * 4) / 8), cx = Math.abs(((x + 400 + n * 4) % 8) - 3.5), fr = (y + Math.round(cx * .9) + col % 2 * 3 + n * 2) % 7, lado = x / h;
+      if (y >= b && cx > 3.2 - (y - b)) continue; if (Math.abs(x) > h - 1 && fr > 3) continue;                    // pontas dos galhos
+      let c = lado < -.55 ? 3.6 : lado < -.05 ? 3 : lado < .5 ? 2.2 : 1.3; c += fr === 6 ? -1.3 : fr === 5 ? -.6 : fr < 2 ? .9 : 0; if (n && u < .16) c -= 1.4; c += (rnd(x * 7 + y * 131) - .5) * .9;
+      r(VERDE[Math.max(0, Math.min(5, Math.round(c)))], CX + x, y, 1, 1);
+    }
+    if (y >= b - 1) for (let x = -h; x <= h; x++) { const q = Math.sin(x * .55 + n * 2) + Math.sin(x * .23 + n), cx = Math.abs(((x + 400 + n * 4) % 8) - 3.5); if (q > .1 && cx < 3.2 - (y - b)) r(y === b - 1 ? '#fff' : y === b ? '#e6eefb' : '#b9c9e8', CX + x, y, 1, 1) }   // neve nas pontas
+  }
+  for (const [y, h] of [[54,17],[83,28],[114,46],[146,58]]) for (let x = -h + 4; x <= h - 4; x++) { const v = x / (h - 4); r('#0d2c27', CX + x, y + 4 * (1 - v * v), 1, 1) }   // fio das luzes
+  poe(k, pintaGuitarra(), 3, 80);
   semCordas.getContext('2d').drawImage(fundo, 20, 88, 9, 60, 0, 0, 9, 60);   // braço limpo, para animar as cordas
-  r('#d9dfee', x - 1, 88, 1, 60); r('#d9dfee', x + 1, 88, 1, 60);
-  // amp
-  r('#15151d', 158, 128, 36, 42); r('#2a2a36', 159, 129, 34, 40); r('#a3213a', 161, 131, 30, 7); [164,169,174,179].forEach(a => r('#15151d', a, 133, 3, 3)); r('#f9c74f', 187, 133, 2, 3);
-  for (let y = 141; y < 167; y++) for (let a = 161; a < 191; a++) r((a + y) % 2 ? '#4a3d66' : '#392e52', a, y, 1, 1); [[172,149,8,6],[173,148,6,8],[174,156,4,2]].forEach(a => r('#f3eefb', ...a)); r('#15151d', 173, 151, 2, 2); r('#15151d', 177, 151, 2, 2); r('#15151d', 175, 154, 2, 1);
-  // presentes e interface de áudio
-  const cx = (a, y, w, h, c, f) => { r(c, a, y, w, h); r(f, a + w / 2 - 1, y, 3, h); r(f, a + w / 2 - 4, y - 2, 4, 2); r(f, a + w / 2 + 1, y - 2, 4, 2) };
-  cx(46, 160, 20, 14, '#1a1329', '#c42b48'); cx(60, 165, 14, 11, '#6d3fa0', '#f9c74f');
-  r('#7a1420', 114, 164, 34, 12); r('#d8343f', 115, 165, 32, 10); [118,127].forEach(a => { r('#15151d', a, 168, 5, 5); r('#8c93a8', a + 2, 170, 1, 1) }); r('#f1faee', 136, 167, 6, 6); r('#4a4f63', 138, 167, 2, 3); r('#3ddc84', 144, 167, 1, 1);
-  k.strokeStyle = '#15151d'; for (let a = 0; a < 34; a++) r('#15151d', 148 + a * .32, 172 + Math.round(3 * Math.sin(a / 11)), 1, 1);
+  r('#d9dfee', 23, 88, 1, 60); r('#d9dfee', 25, 88, 1, 60);
+  poe(k, pintaAmp(), 157, 125);
+  const estrela = (r, x, y, c) => { r(c, x + 1, y, 1, 3); r(c, x, y + 1, 3, 1) };
+  poe(k, caixa(20, 17, ['#2a1f4a','#4d3c80','#191130'], ['#d42f4c','#ff6d86','#8f1c36'], r => { [[3,12],[15,11],[4,18],[15,18]].forEach(([a, b]) => { r('#8b6fc4', a, b, 1, 1); r('#8b6fc4', a + 2, b, 1, 1); r('#8b6fc4', a, b + 1, 3, 1); r('#8b6fc4', a + 1, b + 2, 1, 1) }) }), 41, 154);
+  poe(k, caixa(15, 11, ['#7d48b8','#a878e0','#542c85'], ['#f9c74f','#fff0a8','#c08a1e'], r => { estrela(r, 2, 11, '#e3c8ff'); estrela(r, 12, 12, '#e3c8ff') }), 57, 161);
+  poe(k, caixa(9, 7, ['#e2dcf2','#ffffff','#b3a8d0'], ['#d42f4c','#ff6d86','#8f1c36'], null), 49, 167);
+  for (let a = 0; a < 26; a++) r('#1b1230', 149 + a * .4, 173 + Math.round(3 * Math.sin(a / 8)), 1, 1);
+  poe(k, pintaInterface(), 113, 164);
   // letreiro: texto comum sem suavização vira pixel
   const t = document.createElement('canvas'); t.width = W; t.height = 24; const q = t.getContext('2d');
   q.font = 'bold 17px Menlo,monospace'; q.textAlign = 'center'; q.fillText('FELIZ NATAL', CX, 17);
   const px = q.getImageData(0, 0, W, 24).data;
-  for (const [c, o] of [['#a3213a', 1], ['#f3eefb', 0]]) for (let y = 0; y < 24; y++) for (let a = 0; a < W; a++) if (px[(y * W + a) * 4 + 3] > 120) r(c, a + o, y + o, 1, 1);
+  for (const [c, o] of [['#5e1230', 2], ['#c42b48', 1], ['#f3eefb', 0]]) for (let y = 0; y < 24; y++) for (let a = 0; a < W; a++) if (px[(y * W + a) * 4 + 3] > 120) r(o ? c : px[((y - 1) * W + a) * 4 + 3] <= 120 ? '#ffffff' : y > 11 ? '#cdb9ec' : '#eee5fb', a + o, y + o, 1, 1);
 })();
 const SPR = (linhas, x, y, c, k = g) => linhas.forEach((l, j) => [...l].forEach((p, i) => p === 'X' && R(c, x + i, y + j, 1, 1, k)));
 const MORCEGO = [['X.........X','XX..X.X..XX','XXXXXXXXXXX','.XXXXXXXXX.','...XXXXX...','.....X.....'], ['...........','....X.X....','..XXXXXXX..','.XXXXXXXXX.','XXX.XXX.XXX','X....X....X']];
 function morcego(x, y, bate, k = g, c = '#0d0a16') { SPR(MORCEGO[bate ? 1 : 0], x, y, c, k); R('#ff6b81', x + 4, y + 2, 1, 1, k); R('#ff6b81', x + 6, y + 2, 1, 1, k) }
-const GATO = ['X......X...','XX....XX...','XXXXXXXX...','XXXXXXXX...','XXXXXXXX...','.XXXXXX....','.XXXXXXX...','.XXXXXXXX..','.XXXXXXXXX.','.XXXXXXXXX.','.XX.XXXXXX.'];
 const CORACAO = ['.XX.XX.','XXXXXXX','.XXXXX.','..XXX..','...X...'];
-const DURA = { beijo:40, pum:58, mordida:70, metal:52, dueto:122, fone:104 };
-const LIN = (c, x0, y0, x1, y1, w, k) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) R(c, x0 + (x1 - x0) * i / n - (w >> 1), y0 + (y1 - y0) * i / n - (w >> 1), w, w, k) };
-function flyingV(k, x, y, n) { // a guitarra dela, no colo
-  for (const [c, w] of [['#17102a', 5], ['#f1ead6', 3]]) { LIN(c, x + 13, y + 24, x + 2, y + 23, w, k); LIN(c, x + 13, y + 24, x + 6, y + 31, w, k) }
-  LIN('#5b3419', x + 13, y + 24, x + 28, y + 15, 2, k); R('#17102a', x + 27, y + 12, 4, 3, k); R('#d42f4c', x + 10, y + 23, 2, 3, k);
-  const m = n % 12 < 6 ? 0 : 4; R('#bfacd1', x + 18 + m, y + 20 - m / 2, 3, 3, k); R('#bfacd1', x + 7, y + 22 + n % 4, 3, 3, k);   // patinhas
+const TEDIO = { soneca:330, cartman:300 };   // o que o casal faz quando ninguém mexe
+const zzz = (k, X, Y, t, desde) => { for (let i = 0; i < 3; i++) { const a = (t + i * 22) % 66, z = a > 34 ? 6 : a > 14 ? 5 : 4, x = Math.round(X - a * .16 + Math.sin(a / 7) * 2), y = Math.round(Y - a * .5); if (desde > i * 22 && a < 62) { k.globalAlpha = a > 48 ? .5 : 1; R('#e3d6ff', x, y, z, 1, k); R('#e3d6ff', x, y + z - 1, z, 1, k); for (let d = 1; d < z - 1; d++) R('#e3d6ff', x + z - 1 - d, y + d, 1, 1, k); k.globalAlpha = 1 } } };
+function fala(k, x, y, linhas) { // balão com letrinhas de pixel; x, y = ponta do balão
+  const w = Math.max(...linhas.map(l => l.length)) * 4 + 5, h = linhas.length * 7 + 5, a = Math.max(2, Math.round(x - w / 2)), b = y - h - 3;
+  R('#1b1230', a, b + 1, w, h - 2, k); R('#1b1230', a + 1, b, w - 2, h, k); R('#fff', a + 1, b + 1, w - 2, h - 2, k); R('#1b1230', x - 2, b + h, 5, 1, k); R('#1b1230', x - 1, b + h + 1, 3, 1, k); R('#fff', x - 1, b + h - 1, 3, 2, k); R('#fff', x, b + h + 1, 1, 1, k);
+  linhas.forEach((l, j) => { let c = a + Math.round((w - l.length * 4 + 1) / 2); for (const q of l) { if (q === '!') { R('#d42f4c', c + 1, b + 4 + j * 7, 1, 3, k); R('#d42f4c', c + 1, b + 8 + j * 7, 1, 1, k) } else [...Maquina.LETRA[q === 'Ã' ? 'A' : q]].forEach((n, v) => { for (let i = 0; i < 3; i++) if (n >> (2 - i) & 1) R('#1b1230', c + i, b + 4 + j * 7 + v, 1, 1, k) }); if (q === 'Ã') R('#1b1230', c, b + 2 + j * 7, 3, 1, k); c += 4 } });
 }
-function bateria(k, x, y, n) {
-  const bate = n % 6 < 3;
-  for (const [a, b, d] of [[-5, 14, bate], [23, 13, !bate]]) { R('#8c93a8', x + a + 4, y + b, 1, 32 - b, k); R('#f9c74f', x + a, y + b + (d ? 1 : 0), 4, 1, k); R('#f9c74f', x + a + 4, y + b, 5, 1, k) }   // pratos
-  for (const a of [-3, 21]) { R('#d8343f', x + a, y + 24, 8, 5, k); R('#f1faee', x + a, y + 23, 8, 1, k); R('#7a1420', x + a, y + 28, 8, 1, k) }
-  [[-6, 5], [-5, 8], [-4, 10], [-3, 11], [-2, 12], [-1, 12], [0, 12], [1, 12], [2, 11], [3, 10], [4, 8], [5, 5]].forEach(([d, w]) => { R('#7a1420', x + 13 - (w >> 1) - 1, y + 26 + d, w + 2, 1, k); if (Math.abs(d) < 6) R('#f1faee', x + 13 - (w >> 1), y + 26 + d, w, 1, k) });
-  SPR(CORACAO, x + 10, y + 24 - (n % 6 < 2 ? 1 : 0), '#ff5d7a', k);
-  for (const [a, cima, l] of [[2, bate, -1], [21, !bate, 1]]) { const h = cima ? 15 : 20; R('#dcb88f', x + a, y + h + 2, 3, 22 - h, k); R('#f4c2a2', x + a, y + h, 3, 3, k); LIN('#c98d4b', x + a + 1, y + h, x + a + 1 + l * 5, y + h + (cima ? -6 : 2), 1, k) }   // baquetas
+const DURA = { beijo:40, pum:58, mordida:70, metal:52, dueto:122, fone:104, sorriso:74, voo:150, queijo:222 };
+const LIN = (c, x0, y0, x1, y1, w, k) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) R(c, x0 + (x1 - x0) * i / n - (w >> 1), y0 + (y1 - y0) * i / n - (w >> 1), w, w, k) };
+const flyingV = (k, x, y, n) => poe(k, guarda('v' + n % 12, () => pinta(34, 34, p => desenhaV(p.k, 0, 0, n % 12))), x, y);
+function maosDoQueijo(k, X, Y, y, n, queijada) { // só as mãozinhas, sempre coladas no corpo
+  if (n > 20 && n < 28) { pata(k, X + 2, Y + 20); pata(k, X + 20, Y + 20) }   // oba!
+  else if (n >= 28 && n < 60) { const b = n % 4 < 2 ? 0 : 1; pata(k, X + 13, Y + 24 - b); pata(k, X + 19, Y + 23 + b) }
+  else if (n >= 60 && n < 86) { const m = queijada[2], falta = m ? 1 + m * 3 : 0, l = (14 - falta) / 2, e = Math.round(X + 13 - l) - 2, d = Math.round(X + 13 + l) - 2, h = Y + (m > 2 ? 25 : 23);
+    queijo(k, X + 13 - l - falta, y + 18, m); pata(k, e, h); pata(k, d, h) }
+  else if (n >= 86 && n < 118) { const v = n > 97 ? n % 2 : (n >> 2) % 2; pata(k, X + 8 + v, Y + 25); pata(k, X + 14 - v, Y + 25) }
+}
+const baixo = (k, x, y, n) => poe(k, guarda('b' + n % 12, () => pinta(40, 34, p => desenhaBaixo(p.k, 0, 0, n % 12))), x, y + 2);
+function desenhaV(k, x, y, n) { // a guitarra dela, no colo
+  for (const [c, w] of [['#c9bfa6', 4], ['#fbf5e6', 3]]) { LIN(c, x + 13, y + 24, x + 2, y + 23, w, k); LIN(c, x + 13, y + 24, x + 6, y + 31, w, k) }
+  LIN('#5b3419', x + 13, y + 24, x + 28, y + 15, 2, k); R('#17102a', x + 27, y + 12, 4, 3, k); R('#d42f4c', x + 10, y + 23, 2, 3, k);
+  const m = n % 12 < 6 ? 0 : 4; R('#c4b1d9', x + 18 + m, y + 20 - m / 2, 3, 3, k); R('#dfd3ee', x + 18 + m, y + 20 - m / 2, 2, 1, k); R('#c4b1d9', x + 7, y + 22 + n % 4, 3, 3, k); R('#dfd3ee', x + 7, y + 22 + n % 4, 2, 1, k); R('#f9c74f', x + 4, y + 28, 1, 1, k);   // patinhas
+}
+function desenhaBaixo(k, x, y, n) { // o baixo dele: braço comprido e quatro tarraxas
+  const A = '#3f8fe0', C = '#8cc4ff', E = '#25599c';
+  for (const [b, a, w] of [[20, 11, 4], [21, 5, 11], [22, 3, 13], [23, 2, 13], [24, 2, 12], [25, 2, 12], [26, 2, 13], [27, 3, 13], [28, 4, 12], [29, 6, 5]]) { R(A, x + a, y + b, w, 1, k); R(b > 27 ? E : C, x + a, y + b, 1, 1, k); R(E, x + a + w - 1, y + b, 1, 1, k) }
+  R(C, x + 5, y + 21, 5, 1, k); R(E, x + 4, y + 28, 11, 1, k); R('#fbf5e6', x + 7, y + 24, 6, 4, k); R('#1b1230', x + 8, y + 23, 2, 4, k); R('#d9dfee', x + 3, y + 25, 2, 2, k);
+  LIN('#c98d4b', x + 13, y + 23, x + 33, y + 13, 2, k); for (let i = 0; i < 5; i++) R('#7a4a26', x + 17 + i * 4, y + 20 - i * 2, 1, 2, k); LIN('#f3eefb', x + 4, y + 25, x + 33, y + 12, 1, k);
+  R(A, x + 33, y + 9, 5, 4, k); R(C, x + 33, y + 9, 4, 1, k); for (const a of [33, 36]) { R('#d9dfee', x + a, y + 7, 1, 2, k); R('#d9dfee', x + a + 1, y + 13, 1, 2, k) }
+  const m = n < 4 ? 0 : n < 8 ? 3 : 6; R('#f8cfb2', x + 21 + m, y + 17 - (m >> 1), 3, 3, k); R('#ffdfc9', x + 21 + m, y + 17 - (m >> 1), 2, 1, k); R('#f8cfb2', x + 9, y + 23 + (n >> 1) % 3, 3, 3, k); R('#ffdfc9', x + 9, y + 23 + (n >> 1) % 3, 2, 1, k);   // patinhas
 }
 function fonezinho(k, x, y, ax, ay, bx, by) { // um fone para os dois
   const F = '#17102a', a = [x + 20 + ax, y + 7 + ay], b = [x + 33 + bx, y + 7 + by], m = [x + 26 + (ax + bx) / 2, y + 21];
   for (const [c, d] of [[a, -1], [b, 1]]) { LIN(F, c[0], c[1], m[0] + d, m[1] - 5, 1, k); LIN(F, m[0] + d, m[1] - 5, m[0], m[1], 1, k); R('#fff', c[0] - 1, c[1] - 2, 3, 3, k); R('#d42f4c', c[0], c[1] - 1, 1, 1, k) }
   LIN(F, m[0], m[1], m[0], y + 25, 1, k); R(F, m[0] - 5, y + 24, 11, 7, k); R('#ff70a6', m[0] - 4, y + 25, 9, 5, k); R('#fff', m[0] - 2, y + 26, 5, 2, k);   // walkman
 }
+const larguraArvore = y => { let h = 0; for (const [a, b, h0, h1] of CAMADAS) if (y >= a && y < b) h = Math.max(h, h0 + (y - a) / (b - a) * (h1 - h0)); return h };
+function rota(n, x, y) {   // sobe em espiral em volta da árvore, contorna a estrela e desce no colo dele
+  const suave = u => u * u * (3 - 2 * u), ini = [x + 2, y + 6], fim = [x + 28, y + 17], esp = u => { const a = Math.PI + u * Math.PI * 5, Y = 142 - 128 * u; return [CX - 11 + Math.cos(a) * (12 + larguraArvore(Math.max(30, Y))), Y + Math.sin(a) * 5, Math.sin(a) < -.4] };
+  if (n < 22) { const u = suave((n - 10) / 12), b = esp(0); return [ini[0] + (b[0] - ini[0]) * u, ini[1] + (b[1] - ini[1]) * u, false] }
+  if (n < 92) return esp((n - 22) / 70);
+  const u = suave(Math.min(1, (n - 92) / 20)), b = esp(1); return [b[0] + (fim[0] - b[0]) * u + Math.sin(u * Math.PI) * 34, b[1] + (fim[1] - b[1]) * u, false];
+}
+function fumaca(k, x, y, u) { if (u >= 0 && u < 10) for (let i = 0; i < 10; i++) { const a = i * .628 + .3, d = 3 + u * 1.5, w = Math.max(1, 6 - (u >> 1)); R(['#cdb4fe', '#8b6fc4', '#f3ebf9'][i % 3], x + Math.cos(a) * d - w / 2, y + Math.sin(a) * d * .9 - w / 2 - u * .4, w, w, k) } }
 function casal(x, y, t, k = g, pulo = 0) { // ela, ele e um coração que pulsa
   const salto = n => pulo ? -Math.abs(Math.round(Math.sin(pulo * .45 + n) * 6)) : (t + n * 6) % 12 < 6 ? -1 : 0;
   const ela = { pisca:t % 46 < 3 }, ele = { pisca:(t + 20) % 58 < 3, aceno: pulo || t % 150 > 110 ? (t >> 2) % 2 : -1 };
@@ -325,14 +364,51 @@ function casal(x, y, t, k = g, pulo = 0) { // ela, ele e um coração que pulsa
     if (n === 28) Som.fx('hunf'); if (n === 38) Som.fx('ri'); if (n > 36) { ele.pisca = true; by = n % 4 < 2 ? -2 : 0 } }
   if (A?.nome === 'mordida') { ax = vai(0, 30, 9); ay = -vai(2, 28, 3); ela.pisca = n > 10 && n < 24; if (n === 11) Som.fx('nhac'); if (n > 11 && n < 24) bx = n % 2; ele.vampiro = n > 24; if (n > 30) { by = -Math.abs(Math.round(Math.sin(n / 3) * 3)); ele.aceno = (n >> 2) % 2 } }
   if (A?.nome === 'metal') { if (n === 1) Som.fx('riff'); ay = n % 5 < 2 ? 3 : -1; by = (n + 2) % 5 < 2 ? 3 : -1; ela.pisca = ele.pisca = n % 5 < 2; ele.aceno = (n >> 2) % 2; coracao = false }
+  const T = k === g && !A ? tedio : null, m = T ? T.t : 0, fim = T ? TEDIO[T.nome] : 0;
+  if (T?.nome === 'soneca') { coracao = false; ele.aceno = -1; ele.pisca = false; ele.dorme = m < 34 ? +(m % 16 > 7) : m < fim - 12 ? 2 : 0; by = m < 34 ? 0 : m < fim - 12 ? (m % 44 < 22 ? 0 : 1) : -Math.round(Math.sin((m - fim + 12) / 12 * Math.PI) * 4); bx = -Math.min(3, Math.max(0, m - 34)) * +(m < fim - 12) }   // ele encosta nela e dorme
+  if (T?.nome === 'cartman') { ela.cartman = m > 6 && m < fim - 8; coracao = false; if (m === 3 || m === fim - 11) Som.fx('puf'); if (m > 34 && m < 120) { ela.brava = true; ela.pisca = false; ay = m % 10 < 5 ? -1 : 0; if (m === 36) Som.fx('hunf') } if (m > 70 && m < 150) { ele.pisca = true; ele.aceno = -1; by = m % 4 < 2 ? -1 : 0 } }
   const solta = tocando || ligada;   // com a música dela tocando, eles só acompanham
   if (A?.nome === 'dueto') { if (n === 1 && !solta) Som.fx('dueto'); const fim = n > 103; ax = -Math.min(9, n * 2); bx = Math.min(8, n * 2); if (n > 110) { ax = -Math.max(0, 121 - n); bx = -ax }
     ay = fim ? (n % 8 < 4 ? -2 : 0) : n % 6 < 3 ? 2 : -1; by = fim ? ay : n % 6 < 3 ? 0 : 1; ela.pisca = !fim && n % 24 < 12; ele.pisca = fim; coracao = fim }
-  const juntos = A?.nome === 'fone' || (!A && k === g && tocando && !pulo);
+  if (A?.nome === 'sorriso') { if (n === 4) Som.fx('sorriso'); ela.sorriso = n > 3 && n < 68; ay = n > 3 && n < 14 ? -Math.abs(Math.round(Math.sin(n / 2.2) * 3)) : 0; coracao = false;   // ela sorri, ele derrete
+    if (n > 18) { ele.amor = n % 10 < 5 ? 2 : 1; bx = -Math.min(3, n - 18) + Math.round(Math.sin(n / 5)); by = n % 10 < 5 ? -1 : 0 } }
+  if (A?.nome === 'voo') { coracao = false; ela.pisca = n < 9; ax = n < 9 ? n % 2 * 2 - 1 : 0; ela.fora = n > 9 && n < 136; if (n === 7 || n === 134) Som.fx('puf'); if (n === 14 && !(tocando || ligada)) Som.fx('voo');
+    if (n > 16 && n < 104) ele.aceno = (n >> 2) % 2; if (n > 112 && n < 146) { ele.amor = n % 10 < 5 ? 2 : 1; if (n === 113) Som.fx('beijo') } }
+  let queijada = null;   // ela é rata, mas é intolerante à lactose
+  if (A?.nome === 'queijo') { coracao = false; const anda = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u)), corre = () => { ela.passo = 1 + (n >> 1) % 2; ay = n % 4 < 2 ? -1 : 0 };
+    if (n === 3) Som.fx('caiQueijo'); if (n === 21) Som.fx('opa'); if (n > 20 && n < 28) ay = -Math.round(Math.sin((n - 20) / 8 * Math.PI) * 5); if (n > 20 && n < 60) ela.sorriso = true;
+    if (n >= 28 && n < 60) { ax = n < 44 ? anda(0, 40, (n - 28) / 15) : anda(40, 64, (n - 46) / 12); if (ax < 64) corre(); if (n % 4 === 0 && n < 58) Som.fx('passinho') }
+    if (n >= 60 && n < 118) ax = 64; if ([64, 71, 78, 85].includes(n)) Som.fx('mastiga'); if (n >= 60 && n < 96) { ela.pisca = true; ay = n % 7 < 2 ? 1 : 0 }
+    queijada = n < 60 ? [n < 18 ? anda(-20, 0, (n / 18) ** 2 * 1) : 0, n < 44 ? 58 : anda(58, 84, (n - 44) / 9), 0] : n < 86 ? [null, 0, Math.floor((n - 57) / 7)] : null;
+    if (n === 97) Som.fx('barriga'); if (n >= 97 && n < 176) ela.enjoada = n > 102; if (n > 97 && n < 118) ax = 64 + (n % 2 ? 1 : -1) * (n > 106 ? 1 : 0); if (n === 113) Som.fx('opa');
+    if (n >= 118 && n < 140) { if (n === 118) Som.fx('foge'); ax = anda(64, -104, (n - 118) / 18); corre() }
+    ela.fora = n >= 138 && n < 176; if (n === 142) { Som.fx('desastre'); vibra = 22 } if (n === 156) vibra = 18;
+    if (n > 142 && n < 172) { if (n % 3 === 0) { const h = Math.random() * 90 - 45; confete.push([CX + h, 100 + Math.random() * 45, Math.random() - .5, 0, '#fff', 26]) } cv.style.transform = `translateX(${n % 2 ? 2 : -2}px)` } else cv.style.transform = '';
+    if (n > 118 && n < 126) bx = n % 2 ? 1 : 0; if (n > 142 && n < 172) by = n % 4 < 2 ? -1 : 0;
+    if (n >= 176) { ax = anda(-100, 0, (n - 176) / 22); if (ax < 0) { ela.passo = 1 + (n >> 2) % 2; ela.pisca = true } } if (n === 198) Som.fx('alivio'); if (n > 198) { ele.aceno = -1; if (n > 206) { ela.sorriso = true; ele.pisca = true } } }
+  const juntos = A?.nome === 'fone';
   if (juntos) { if (A && n === 1 && !solta) Som.fx('fone'); const v = Math.round(Math.sin(t / 7) * 2); ax = 2 + v; bx = -3 + v; ay = by = Math.abs(v) > 1 ? 1 : 0; ela.pisca = t % 90 > 20; ele.pisca = t % 90 > 26; ele.aceno = -1 }
-  if (A?.nome === 'mordida' && n < 30) { labubu(k, x + 26 + bx, y + by, ele); ratinha(k, x + ax, y + ay, ela) } else { ratinha(k, x + ax, y + ay, ela); labubu(k, x + 26 + bx, y + by, ele) }
-  if (A?.nome === 'dueto' && n > 3 && n < 112) { bateria(k, x + 26 + bx, y, n); flyingV(k, x + ax, y + ay, n) }
+  if ((A?.nome === 'mordida' && n < 30) || A?.nome === 'queijo') { labubu(k, x + 26 + bx, y + by, ele); if (!ela.fora) ratinha(k, x + ax, y + ay, ela) } else { if (!ela.fora) ratinha(k, x + ax, y + ay, ela); labubu(k, x + 26 + bx, y + by, ele) }
+  if (A?.nome === 'queijo') { const X = x + ax, balao = (c, a, b) => { R('#1b1230', a - 3, b - 2, 9, 9, k); R('#1b1230', a, b + 7, 3, 2, k); R('#fff', a - 2, b - 1, 7, 7, k); R('#fff', a + 1, b + 6, 1, 2, k); b--; if (c === '!') { R('#d42f4c', a + 1, b + 1, 1, 3, k); R('#d42f4c', a + 1, b + 5, 1, 1, k) } else { R('#6d3fa0', a, b + 1, 3, 1, k); R('#6d3fa0', a + 2, b + 2, 1, 1, k); R('#6d3fa0', a + 1, b + 3, 1, 1, k); R('#6d3fa0', a + 1, b + 5, 1, 1, k) } };
+    if (queijada) { const [dy, dx, m] = queijada; if (dy !== null) { const cai = n < 18 ? y + 22 - 150 * (1 - (n / 18) ** 2) : y + 22 - Math.abs(Math.round(Math.sin((n - 18) / 5 * Math.PI) * Math.max(0, 4 - (n - 18) * .3))) - (n > 43 && n < 54 ? Math.abs(Math.round(Math.sin((n - 44) / 5 * Math.PI) * 4)) : 0); queijo(k, x + dx, cai) } }
+    maosDoQueijo(k, X, y + ay, y, n, queijada);
+    if ([65, 66, 72, 73, 79, 80, 86, 87].includes(n)) for (let i = 0; i < 6; i++) R('#ffe58a', X + 8 + rnd(i + n) * 12, y + 17 + rnd(i * 3 + n) * 8, 1, 1, k);       // migalhas
+    if ((n > 20 && n < 30) || (n > 112 && n < 120)) balao('!', X + 11, y - 9); if (n > 144 && n < 170) balao('?', x + 38, y - 10);
+    if (n > 88 && n < 97) SPR(CORACAO, X + 10, y - 4 - (n - 88), '#ff5d7a', k);
+    if (n > 99 && n < 118) { for (let i = 0; i < 3; i++) { const a = n / 3 + i * 2.1; R('#8fd98a', X + 12 + Math.cos(a) * 9, y - 1 + Math.sin(a) * 3, 2, 2, k) } R('#d42f4c', X + 10 + n % 2, y + 25, 2, 1, k); R('#d42f4c', X + 14 - n % 2, y + 27, 2, 1, k); R('#9be8ff', X + 3, y + 9 + n % 6, 1, 2, k) }   // enjoo, ronco e suor
+    if ((n >= 118 && n < 138) || (n >= 28 && n < 58)) for (let i = 1; i < 6; i++) { const d = n > 100 ? 1 : -1; R('#c3cfea', X + 13 + d * (12 + i * 5), y + 30 - (n + i) % 3 * 2, 4 - (i >> 1), 3 - (i >> 1), k) }   // poeira de neve
+    if (n > 200) { const u = Math.min(1, (n - 200) / 8), a = Math.round(x + 24 - 4 * u), b = y + 22; R('#1b1230', a - 1, b - 1, 9, 5, k); R('#2fb8a6', a, b, 4, 3, k); R('#fff', a + 3, b, 4, 3, k); R('#9df0e2', a, b, 3, 1, k); pata(k, x + 17, b + 1); if (u < 1) pata(k, a + 5, b + 1, 1); if (n % 6 < 3) { R('#fff', a + 8, b - 3, 1, 3, k); R('#fff', a + 7, b - 2, 3, 1, k) } if (n > 208) SPR(CORACAO, x + 23, y - 5 - ((n - 208) >> 1), '#ff5d7a', k) } }   // lactase
+  if (A?.nome === 'voo') { if (ela.fora) { const [X, Y, atras] = rota(n, x, y), pousou = n > 112, some = atras && Math.abs(X + 11 - CX) < larguraArvore(Y + 7) + 6;
+      if (!pousou) for (let i = 1; i < 9; i++) if (n - i > 10) { const [a, b, z] = rota(n - i, x, y); if (!z) R(['#ffe98a', '#cdb4fe', '#ff9eb5'][(n - i) % 3], a + 11 + Math.sin((n - i) * 2) * 3, b + 8 + i * .6, i < 4 ? 2 : 1, i < 4 ? 2 : 1, k) }
+      if (!some) ratinhaMorcego(k, X, Y + (pousou && n % 10 < 5 ? -1 : 0), pousou ? true : n % 4 < 2, pousou) }
+    fumaca(k, x + 13, y + 16, n - 8); fumaca(k, x + 39, y + 22, n - 134); fumaca(k, x + 13, y + 16, n - 135);
+    if (n > 114 && n < 140) for (let i = 0; i < 4; i++) { const u = (n + i * 6) % 24; SPR(CORACAO, x + 34 + Math.round(Math.sin(u / 4 + i * 2) * 8), y - u, ['#ff3d6e', '#ff9eb5'][i % 2], k) } }
+  if (A?.nome === 'dueto' && n > 3 && n < 112) { baixo(k, x + 26 + bx, y + by, n); flyingV(k, x + ax, y + ay, n) }
+  if (A?.nome === 'sorriso') { if (n > 5 && n < 16) { const b = n % 4 < 2 ? 2 : 1; R('#fff', x + 20 - b, y + 13, b * 2 + 1, 1, k); R('#fff', x + 20, y + 13 - b, 1, b * 2 + 1, k) }   // brilho no dente
+    if (n > 18) for (let i = 0; i < 5; i++) { const u = (n + i * 6) % 30; if (n - 18 > u - 6) SPR(CORACAO, x + 34 + Math.round(Math.sin(u / 4 + i * 2) * 7) + (i - 2) * 4, y + 2 - u, ['#ff3d6e', '#ff9eb5', '#ff5d7a'][i % 3], k) } }
   if (juntos) fonezinho(k, x, y, ax, ay, bx, by);
+  if (T?.nome === 'soneca' && ele.dorme > 1) { zzz(k, x + 50, y - 3, m, m - 34); const b = Math.round(1.5 + Math.sin(m / 7) * 1.5); if (b > 0) { R('#8fc7f2', x + 40 + bx, y + by + 17 - b, b + 1, b + 1, k); R('#e8f7ff', x + 40 + bx, y + by + 17 - b, 1, 1, k) } }   // bolha no nariz
+  if (T?.nome === 'cartman') { fumaca(k, x + 13, y + 16, m - 3); fumaca(k, x + 13, y + 16, m - fim + 11); if (m > 38 && m < 118) fala(k, x + 13, y - 3, ['VÃO SE FODER!', 'EU VOU', 'PRA CASA!']) }
   if (coracao) SPR(CORACAO, x + 23, y - 7 - (t % 12 < 6 ? 1 : 0), '#ff5d7a', k);
   if (A?.nome === 'beijo' && n > 6) for (let i = 0; i < 6; i++) { const u = n - 6 - i * 3; if (u > 0 && u < 26) SPR(CORACAO, x + 23 + Math.round(Math.sin(i * 2.4) * u * .8), y + 6 - u, ['#ff5d7a', '#ff9eb5', '#c42b48'][i % 3], k) }
   if (A?.nome === 'pum') { if (n > 2 && n < 30) for (let i = 0; i < 9; i++) { const u = n - 3 - i * 2; if (u >= 0 && u < 10) R(['#a9dcff', '#ffffff', '#cdeaff'][i % 3], x + 36 - Math.round(u * (1.6 + i % 3 * .5)), y + 20 + Math.round(u * u * .12 - u * (i % 4) * .35), i % 3 ? 1 : 2, i % 3 ? 1 : 2, k) }   // cuspe
@@ -348,64 +424,83 @@ addEventListener('resize', ajustar);
 const NOTA = ['..X.','..XX','..X.','XXX.','XXX.']; let festa = 0; const confete = [];
 function comemora(i) { festa = 40; const [x, y] = POS[i]; for (let n = 0; n < 34; n++) confete.push([x, y, Math.random() * 5 - 2.5, -Math.random() * 3 - .5, CORES[n % CORES.length], 50]) }
 const neve = Array.from({ length:70 }, (_, i) => [rnd(i) * W, rnd(i + 99) * H, .25 + rnd(i + 7) * .55]);
-let foco = -1, q = 0, vibra = 0, carinho = 0, total = 0, ultimoRon = 0, antesG = null, ato = null, someAcoes = 0, antesM = null, ultimoStrum = 0;
+let foco = -1, q = 0, vibra = 0, carinho = 0, total = 0, ultimoRon = 0, antesG = null, risada = 0, parado = 0, sono = 0, ato = null, tedio = null, ocio = 0, vezTedio = 0, someAcoes = 0, antesM = null, ultimoStrum = 0;
 /* o gato desce do amp, derruba uma bolinha e brinca com ela até alguém pendurar de volta */
-const GATINHO = ['X..X..........','XXXXX.......X.','XXXXX........X','XXXXXXXXXXX..X','XXXXXXXXXXXXX.','.XXXXXXXXXXX..','...XXXXXXXXX..'], PATAS = [['...X.X...X.X..','...X.X...X.X..'], ['...XX.....XX..','..X..X...X..X.']];
-const CHAO = 174; let brinca = null, caida = null, proxima = 260;
+const CHAO = 171; let brinca = null, caida = null, proxima = 260;
 function brincar() {
-  if (brinca || caida || surgem < 40) return; const ops = [18, 23, 24, 30, 31].filter(i => i < M.length && M[i] !== atual && i !== foco); if (!ops.length) return;
+  if (brinca || caida || surgem < 40) return; sono = parado = 0; const ops = POS.flatMap(([x, y], i) => x > 118 && y > 100 ? [i] : []).filter(i => i < M.length && M[i] !== atual && i !== foco); if (!ops.length) return;
   brinca = { f:'desce', t:0, x:170, y:117, d:-1, i:ops[Math.floor(Math.random() * ops.length)], tapas:0 }; carinho = 0;
 }
 function devolve() { if (caida && !caida.volta) { caida.volta = 1; caida.x0 = caida.x; caida.y0 = caida.y; if (!tocando && !ligada) Som.fx('pendura') } }
 function brincadeira() {
   const quieto = !tocando && !ligada, fx = n => quieto && Som.fx(n), b = caida, c = brinca;
-  if (!c && !b && !ato && !calmo && q >= proxima && $('presente').hidden && !document.hidden) brincar();
+  if (!c && !b && !ato && !sono && !calmo && q >= proxima && $('presente').hidden && !document.hidden) brincar();
   if (b) {
     if (b.volta) { const u = ++b.volta / 14, [px, py] = POS[b.i]; b.x = b.x0 + (px - b.x0) * u; b.y = b.y0 + (py - b.y0) * u - Math.sin(u * Math.PI) * 14;
       if (u >= 1) { for (let n = 0; n < 12; n++) confete.push([px, py, Math.random() * 3 - 1.5, -Math.random() * 2, '#ffe98a', 24]); caida = null } }
-    else { b.vy += .35; b.x += b.vx; b.y += b.vy; if (b.y > 180) { b.y = 180; b.vy = b.vy > 1.2 ? -b.vy * .45 : 0; b.vx *= .93 } if (b.x < 127 || b.x > 160) { b.x = Math.max(127, Math.min(160, b.x)); b.vx *= -.8 } }
+    else { b.vy += .35; b.x += b.vx; b.y += b.vy; if (b.y > 180) { b.y = 180; b.vy = b.vy > 1.2 ? -b.vy * .45 : 0; b.vx *= .93 } if (b.x < 140) b.vx = Math.max(b.vx, .9); if (b.x > 162) { b.x = 162; b.vx *= -.8 } }
   }
   if (!c) return; c.t++; const vai = f => { c.f = f; c.t = 0 };
   if (c.f === 'desce') { const u = c.t / 12; c.x = 170 - 22 * u; c.y = 117 + (CHAO - 117) * u * u - Math.sin(u * Math.PI) * 8; if (u >= 1) vai('anda') }
-  else if (c.f === 'anda') { const dx = POS[c.i][0] - 4 - c.x; c.d = dx < 0 ? -1 : 1; c.x += Math.max(-1.6, Math.min(1.6, dx)); if (Math.abs(dx) < 1) vai('mira') }
+  else if (c.f === 'anda') { const dx = POS[c.i][0] - 9 - c.x; c.d = dx < 0 ? -1 : 1; c.x += Math.max(-1.6, Math.min(1.6, dx)); if (Math.abs(dx) < 1) vai('mira') }
   else if (c.f === 'mira') { if (c.t > 14) vai('salta') }
   else if (c.f === 'salta') { c.y = CHAO - Math.sin(c.t / 16 * Math.PI) * (CHAO - POS[c.i][1] - 2); if (c.t === 8) { caida = { i:c.i, x:POS[c.i][0], y:POS[c.i][1], vx:1, vy:-1, volta:0 }; fx('pata') } if (c.t >= 16) { c.y = CHAO; vai('caca') } }
-  else if (c.f === 'caca' && b && !b.volta) { const dx = b.x - 6 - c.x; if (Math.abs(dx) > 2) { c.d = Math.sign(dx); c.x += c.d * Math.min(1.8, Math.abs(dx)) }
-    if (Math.abs(dx) < 9 && b.y > 176 && Math.abs(b.vx) < .5 && c.t > 10) { c.t = 0; if (++c.tapas > 5) vai('senta'); else { b.vx = (b.x > 144 ? -1 : 1) * 2.6; b.vy = -2; fx('toque') } } }
+  else if (c.f === 'caca' && b && !b.volta) { const esq = c.x + 10 < b.x, dx = (esq ? b.x - 25 : b.x + 5) - c.x; c.d = esq ? 1 : -1; if (Math.abs(dx) > 1) c.x += Math.sign(dx) * Math.min(1.8, Math.abs(dx));   // para do lado, sem tapar a bolinha
+   
+    if (Math.abs(dx) < 4 && b.y > 176 && Math.abs(b.vx) < .5 && c.t > 10) { c.t = 0; if (++c.tapas > 5) vai('senta'); else { b.vx = (b.x > 156 ? -1 : b.x < 146 ? 1 : esq ? 1 : -1) * 2.6; b.vy = -2; fx('toque') } } }
   else if (c.f === 'senta' && b && c.t > 500) devolve();                     // ninguém viu: ela volta sozinha
   else if (c.f === 'volta') { const u = c.t / 14; c.x = c.x0 + (170 - c.x0) * u; c.y = CHAO + (117 - CHAO) * u - Math.sin(u * Math.PI) * 10; if (u >= 1) { brinca = null; proxima = q + 700 + Math.random() * 500 } }
   if (!caida && (c.f === 'caca' || c.f === 'senta')) { fx('mia'); c.x0 = c.x; c.d = 1; vai('volta') }
 }
 function gatinho() {
   const c = brinca, x = Math.round(c.x), y = Math.round(c.y);
-  if (c.f === 'senta') { SPR(GATO, x, y - 2, '#0d0a16'); if (q % 60 > 3) { R('#f9c74f', x + 2, y + 1); R('#f9c74f', x + 5, y + 1) } R('#c42b48', x + 1, y + 3, 6, 1); R('#0d0a16', x + 10, y + 6 + (q % 16 < 8 ? 0 : 1), 3, 2); return }
-  const v = l => c.d > 0 ? [...l].reverse().join('') : l, X = (a, w = 1) => x + (c.d > 0 ? 14 - a - w : a), mexe = c.f === 'mira' ? 0 : (q >> 1) % 2, abaixa = c.f === 'mira' ? 1 : 0;
-  SPR(GATINHO.map(v), x, y + abaixa, '#0d0a16'); SPR(PATAS[mexe].map(v), x, y + 7, '#0d0a16'); R('#f9c74f', X(1), y + 2 + abaixa); R('#c42b48', X(5), y + 3 + abaixa, 1, 3);
+  g.globalAlpha = .5; R('#a9b8de', x + 2, CHAO + 12, 16, 2); g.globalAlpha = 1;
+  if (c.f === 'senta') { const e = c.x < (caida?.x ?? 0), X = Math.round(caida ? caida.x + (e ? -21 : 6) : x); R('#1c1533', e ? X - 4 : X + 15, y + 8 + (q % 16 < 8 ? 0 : 1), 5, 3); return gatoSentado(g, X, y - 2, { pisca:q % 60 < 4 }) }
+  gatoAndando(g, x, y, c.f === 'mira' ? 0 : c.f === 'salta' || c.f === 'desce' || c.f === 'volta' ? 1 : (q >> 1) % 2, c.d > 0, c.f === 'mira');
 }
+function naInterface(e) { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H; return x > 119 && x < 149 && y > 163 && y < 177 }
+function naCaveira(e) { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H; return x > 169 && x < 183 && y > 146 && y < 162 }
 function naBolinha(e) { const b = cv.getBoundingClientRect(); return !!caida && !caida.volta && Math.hypot((e.clientX - b.left) / b.width * W - caida.x, (e.clientY - b.top) / b.height * H - caida.y) < 9 }
 function quadro() {
   g.drawImage(fundo, 0, 0);
   for (let i = 0; i < 34; i++) if (rnd(i + Math.floor(q / 9 + rnd(i) * 9)) > .3) { const x = rnd(i + 40) * W; if (Math.abs(x - CX) > 50) R('#cfd6f5', x, 4 + rnd(i + 80) * 100) }
   g.globalAlpha = 1; const br = q % 14 < 7 ? '#fff3b0' : '#f9c74f';                                      // estrela do topo
-  [[0,1],[1,3],[2,3],[3,11],[4,9],[5,7],[6,7],[7,3]].forEach(([y, w]) => R(br, CX - (w >> 1), 22 + y, w, 1));
+  g.globalAlpha = q % 14 < 7 ? .22 : .12; R('#ffe98a', CX - 9, 24, 19, 5); R('#ffe98a', CX - 6, 20, 13, 13); R('#ffe98a', CX - 2, 16, 5, 20); g.globalAlpha = 1;
+  [[0,1],[1,1],[2,3],[3,3],[4,13],[5,11],[6,9],[7,7],[8,7],[9,9]].forEach(([y, w]) => { R(br, CX - (w >> 1), 19 + y, w, 1); R('#d99a2b', CX + (w >> 1), 19 + y, 1, 1) }); R('#d99a2b', CX - 1, 28, 3, 1); R('#fff', CX, 21, 1, 3); R('#fff', CX - 2, 24, 2, 1);
   [[.45,24,0,1],[-.35,44,120,2],[.3,70,60,3]].forEach(([v, y, o, i]) => { const l = W + 30; morcego(((q * v + o) % l + l) % l - 15, y + Math.sin(q / 9 + i * 2) * 5, (q + i * 2) % 8 < 4) });
   if (surgem < 99) surgem += .5;
   for (const [y, h] of [[54,17],[83,28],[114,46],[146,58]]) for (let i = 0; i <= h / 3; i++) { const v = i / (h / 3) * 2 - 1;      // pisca-pisca
-    R((i + (q >> 3)) % 3 ? '#5a4a2c' : ['#ffe98a', '#ff9eb5', '#cdb4fe'][i % 3], CX + v * (h - 4), y + 4 * (1 - v * v), 1, 1) }
+    const on = (i + (q >> 3)) % 3 === 0, c = ['#ffe98a', '#ff9eb5', '#cdb4fe', '#9be8ff'][i % 4], X = CX + v * (h - 4), Y = y + 4 * (1 - v * v) + 1; if (on) { g.globalAlpha = .28; R(c, X - 1, Y - 1, 4, 4); g.globalAlpha = 1 } R(on ? c : '#6b5a4a', X, Y, 2, 2); if (on) R('#fff', X, Y) }
   M.forEach((m, i) => { if (!POS[i] || i > surgem) return; const no = caida?.i === i, x = no ? Math.round(caida.x) : POS[i][0] + ((q + i * 7) % 48 < 6 ? 1 : 0), y = no ? Math.round(caida.y) : POS[i][1] - (i === foco && q % 6 < 3 ? 1 : 0), c = cor(m), on = sabe.has(m.id);
     if (on) { g.globalAlpha = (q + i * 3) % 16 < 8 ? .75 : .4; R('#ffe98a', x - 5, y - 2, 11, 5); R('#ffe98a', x - 2, y - 5, 5, 11); R('#ffe98a', x - 4, y - 4, 9, 9); g.globalAlpha = 1 }
     if (m === atual || i === foco) { R('#fff', x - 3, y - 4, 7, 9); R('#fff', x - 4, y - 3, 9, 7) }
-    R('#d8c27a', x, y - 4, 1, 1); R(c, x - 2, y - 3, 5, 7); R(c, x - 3, y - 2, 7, 5);
-    g.globalAlpha = .35; R('#000', x - 1, y + 2, 4, 1); R('#000', x + 2, y - 1, 1, 3); g.globalAlpha = 1; R('#fff', x - 1, y - 2, 2, 1); R('#fff', x - 2, y - 1, 1, 1) });
+    g.globalAlpha = .45; R('#06201b', x - 2, y + 4, 6, 1); R('#06201b', x + 4, y - 1, 1, 5); g.globalAlpha = 1; R('#a8842f', x, y - 5, 1, 1); R('#f9d774', x - 1, y - 4, 3, 1); R(c, x - 2, y - 3, 5, 7); R(c, x - 3, y - 2, 7, 5);
+    g.globalAlpha = .32; R('#1b0a30', x - 2, y + 3, 5, 1); R('#1b0a30', x, y + 2, 3, 1); R('#1b0a30', x + 3, y - 1, 1, 4); R('#1b0a30', x + 2, y + 1, 1, 1); g.globalAlpha = .4; R('#fff', x - 2, y - 2, 3, 2); R('#fff', x + 1, y + 1, 1, 1); g.globalAlpha = 1; R('#fff', x - 1, y - 2, 1, 1); R('#fff', x - 2, y - 1, 1, 1) });
   brincadeira(); if (!brinca) {
-  const feliz = carinho > 3, cab = ato?.nome === 'dueto' && ato.t < 104 && ato.t % 6 < 3 ? 2 : 0, gx = 170 + (feliz && q % 10 < 5 ? 1 : 0); SPR(GATO, gx, 117 + cab, '#0d0a16'); if (carinho) carinho = Math.max(0, carinho - .7);
-  if (feliz) { R('#f9c74f', gx + 1, 120 + cab, 2, 1); R('#f9c74f', gx + 5, 120 + cab, 2, 1); for (let i = 0; i < 3; i++) { const a = (q + i * 9) % 27; SPR(CORACAO, 160 + i * 10 + Math.round(Math.sin(a / 4)), 112 - a, ['#ff5d7a', '#ff9eb5', '#c42b48'][i]) } }
-  else if (q % 60 > 3) { R('#f9c74f', 172, 120 + cab, 1, 1); R('#f9c74f', 175, 120 + cab, 1, 1) } R('#c42b48', gx + 1, 122 + cab, 6, 1);   // gato no amp
-  { const r = Math.round(Math.sin(q / (feliz ? 3 : 10)) * 2); R('#0d0a16', 179, 127, 2, 6); R('#0d0a16', 179 + (r > 0 ? 1 : 0), 133, 2, 3); R('#0d0a16', 180 + r, 136, 2, 2) }
+  const feliz = carinho > 3, cab = ato?.nome === 'dueto' && ato.t < 104 && ato.t % 6 < 3 ? 2 : 0, gx = 167 + (feliz && q % 10 < 5 ? 1 : 0);
+  if (ato || tocando || ligada || calmo || Maquina.aberta || !$('presente').hidden) { tedio = null; ocio = 0 }                       // o casal: ele cochila, depois ela vira o Cartman
+  else if (tedio) { if (++tedio.t > TEDIO[tedio.nome]) { tedio = null; ocio = 0 } }
+  else if (++ocio > 280) tedio = { nome:['soneca', 'cartman'][vezTedio++ % 2], t:0 };
+  if (++parado > 430 && !sono && !ato && !risada && !tocando && !ligada && !calmo) sono = 1;                 // ninguém mexeu: o gato cochila
+  if (sono && (++sono > 620 || carinho > 3 || risada || ato?.nome === 'dueto' || ato?.nome === 'queijo')) { if (carinho > 3) Som.fx('mia'); sono = 0; parado = 0; proxima = Math.max(proxima, q + 200) }
+  if (carinho) carinho = Math.max(0, carinho - .7);
+  if (sono) { gatoDormindo(g, 166, 118, q % 44 < 22); zzz(g, 165, 113, q, sono) }   // zzz
+  else {
+  const qj = ato?.nome === 'queijo' && ato.t >= 142 && ato.t < 153 ? ato.t - 142 : 0, susto = risada > 25 ? -Math.round(Math.sin((36 - risada) / 11 * Math.PI) * 8) : qj ? -Math.round(Math.sin(qj / 11 * Math.PI) * 8) : 0;   // o gato leva um susto
+  { const r = Math.round(Math.sin(q / (feliz ? 3 : 10)) * 2), P = '#1c1533'; R('#0e0a1c', 181, 126 + susto, 4, 8); R(P, 181, 126 + susto, 3, 8); R(P, 181 + (r > 0 ? 1 : 0), 134 + susto, 3, 3); R(P, 181 + r, 137 + susto, 3, 3); R('#4a3b75', 181 + r, 138 + susto, 1, 1) }   // rabo caído no amp
+  gatoSentado(g, gx, 113 + cab + susto, { feliz, pisca:q % 60 < 4 });
+  }
+  if (feliz) for (let i = 0; i < 3; i++) { const a = (q + i * 9) % 27; SPR(CORACAO, 162 + i * 9 + Math.round(Math.sin(a / 4)), 108 - a, ['#ff5d7a', '#ff9eb5', '#c42b48'][i]) }
   }
   if (tocando || ligada || Som.soando) for (let i = 0; i < 3; i++) { const a = (q * .6 + i * 17) % 50; if (a < 44) SPR(NOTA, 160 + i * 9 + Math.round(Math.sin(a / 5 + i) * 3), 112 - a, ['#ff9eb5', '#f9c74f', '#cdb4fe'][i]) }
-  if (tocando || Som.soando) { const m = q % 6 < 3 ? 1 : 0; R('#120d20', 174, 156 + m, 4, 2); R('#f3eefb', 174, 158 + m, 4, 1) }                // a caveira canta
-  R(q % 20 < 10 ? '#3ddc84' : '#1f6b42', 144, 167, 2, 2);
+  if (risada) { const n = 36 - risada--, abre = n < 6 ? n >> 1 : n % 4 < 2 ? 4 : 1, brilho = .16 + .12 * (n % 4 < 2);   // a caveira do amp ri
+    g.globalAlpha = brilho; R('#ff2d4f', 161, 142, 30, 26); g.globalAlpha = 1; const sobe = n % 4 < 2 ? -1 : 0;
+    if (sobe) { R('#3a2f58', 171, 148, 10, 1); R('#fff', 172, 147, 8, 1); R('#f3eefb', 171, 148, 10, 1) }
+    for (const a of [172, 177]) { R('#ff2d4f', a, 151 + sobe, 3, 3); R('#ffd0a8', a + 1, 152 + sobe, 1, 1) }
+    R('#1b1230', 173, 157, 6, 1 + abre); R('#fff', 173, 157, 1, 1); R('#fff', 175, 157, 1, 1); R('#fff', 177, 157, 1, 1); R('#f3eefb', 173, 158 + abre, 6, 2); R('#cbbfe2', 178, 158 + abre, 1, 2);
+    if (n > 5) for (let i = 0; i < 6; i++) { const u = n - 5 - i; if (u > 0) morcego(170 - u * (1.2 + i * .9), 148 - u * (1.5 + rnd(i) * 1.7) + Math.sin(u / 2 + i) * 3, (n + i) % 4 < 2, g, '#0d0a16') }
+  } else if (tocando || Som.soando) { const m = q % 6 < 3 ? 1 : 0; R('#1b1230', 173, 158, 6, 1 + m); R('#f3eefb', 173, 159 + m, 6, 2); R('#cbbfe2', 178, 159 + m, 1, 2) }                // a caveira canta
+  R(q % 20 < 10 ? '#4dff9a' : '#17442f', 131, 169, 1, 1);
   { const e = q % 190; if (e < 16) for (let i = 0; i < 6; i++) { g.globalAlpha = 1 - i / 6; R('#fff', 20 + e * 6 - i * 3, 26 + e * 1.5 - i, 2, 1) } g.globalAlpha = 1 }   // estrela cadente
   if (vibra) { vibra--; const v = vibra % 2 ? 1 : -1; g.drawImage(semCordas, 20, 88);   // corda inteira, presa na pestana e na ponte
     [[23, v, 0], [25, -v, 5]].forEach(([cx, d, fim]) => { const a = vibra > fim ? d : 0; R('#fff', cx, 88, 1, 3); R('#fff', cx + a, 91, 1, 54); R('#fff', cx, 145, 1, 3) }); if (vibra > 6) { SPR(NOTA, 33, 104 + vibra, '#ff9eb5'); SPR(NOTA, 10, 96 + vibra, '#f9c74f') } }
@@ -415,7 +510,7 @@ function quadro() {
   for (const f of neve) { f[1] += f[2]; f[0] += Math.sin((q + f[2] * 90) / 12) * .2; if (f[1] > H) { f[1] = -1; f[0] = Math.random() * W } R('#fff', f[0], f[1], f[2] > .6 ? 2 : 1, f[2] > .6 ? 2 : 1) }
   q++;
 }
-ajustar(); quadro(); setInterval(quadro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 70);
+Maquina.prepara(); ajustar(); quadro(); setInterval(quadro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 70);
 // Flying V: passar o mouse nas cordas toca um acorde
 function guitarra(e) {
   const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H, dentro = y > 82 && y < 170 && Math.abs(x - 24) < (y > 128 ? 17 : 5);
@@ -427,13 +522,14 @@ function guitarra(e) {
 // gato: mexer o mouse em cima dele é fazer carinho
 function gato(e) {
   if (brinca) return false;
-  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H, em = x > 166 && x < 184 && y > 113 && y < 131;
+  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H, em = x > 165 && x < 185 && y > 111 && y < 130;
   if (em && antesG) { const d = Math.hypot(x - antesG.x, y - antesG.y); carinho = Math.min(30, carinho + d * 1.5); total += d; const t = performance.now();
     if (carinho > 6 && t - ultimoRon > 540) { ultimoRon = t; Som.fx('ronrona') } if (total > 110) { total = 0; Som.fx('mia') } }
   antesG = em ? { x, y } : null; return em;
 }
 // casal: o mouse em cima abre as ações
-for (const [nome, texto] of [['beijo', '♥ beijinho'], ['pum', 'pum!'], ['mordida', 'mordidinha'], ['metal', 'bater cabeça'], ['dueto', 'dueto'], ['fone', 'dividir o fone']]) $('acoes').append(el('button', { textContent:texto, onclick:() => { if (!ato) ato = { nome, t:0 }; $('acoes').hidden = true } }));
+// 'fone' (dividir o fone) continua pronto no código, só saiu do menu
+for (const [nome, texto] of [['beijo', '♥ beijinho'], ['pum', 'pum!'], ['mordida', 'mordidinha'], ['metal', 'bater cabeça'], ['dueto', 'dueto'], ['sorriso', 'sorrisão'], ['voo', 'morceguinha'], ['queijo', 'queijo!']]) $('acoes').append(el('button', { textContent:texto, onclick:() => { if (!ato) ato = { nome, t:0 }; $('acoes').hidden = true } }));
 $('acoes').onmouseenter = () => clearTimeout(someAcoes); $('acoes').onmouseleave = () => fechaAcoes();
 function fechaAcoes() { clearTimeout(someAcoes); someAcoes = setTimeout(() => $('acoes').hidden = true, 450) }
 function dupla(e) {
@@ -443,14 +539,15 @@ function dupla(e) {
 }
 function acha(e) { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
   let m = -1, d = 7; POS.forEach(([a, c], i) => { const v = Math.hypot(a - x, c - y); if (i < M.length && i !== caida?.i && v < d) { d = v; m = i } }); return m }
-cv.onmousemove = e => { const era = foco; foco = acha(e); if (foco >= 0 && foco !== era && !atual) Som.fx('passa', foco); espiar(foco); cv.style.cursor = naBolinha(e) ? 'pointer' : dupla(e) ? 'pointer' : gato(e) ? 'grab' : guitarra(e) || foco >= 0 ? 'pointer' : 'default'; const t = $('dica'); const chao = foco < 0 && naBolinha(e); t.style.display = foco < 0 && !chao ? 'none' : 'block';
+for (const n of ['mousemove', 'mousedown', 'keydown']) addEventListener(n, () => ocio = 0);
+cv.onmousemove = e => { if (!sono) parado = 0; const era = foco; foco = acha(e); if (foco >= 0 && foco !== era && !atual) Som.fx('passa', foco); espiar(foco); cv.style.cursor = naBolinha(e) || naCaveira(e) || naInterface(e) ? 'pointer' : dupla(e) ? 'pointer' : gato(e) ? 'grab' : guitarra(e) || foco >= 0 ? 'pointer' : 'default'; const t = $('dica'); const chao = foco < 0 && naBolinha(e); t.style.display = foco < 0 && !chao ? 'none' : 'block';
   if (foco >= 0 || chao) { const b = $('cena').getBoundingClientRect(); t.textContent = chao ? 'pendurar de volta' : `${M[foco].musica} · ${M[foco].artista}`; t.style.top = e.clientY + 'px';
     const w = t.offsetWidth / 2 + 6; t.style.left = Math.max(w, Math.min(b.width - w, e.clientX)) + 'px' } };
 cv.onmouseleave = () => { antesM = antesG = null; fechaAcoes(); foco = -1; espiar(-1); $('dica').style.display = 'none' };
 addEventListener('keydown', e => { // árvore também pelo teclado
   if (!$('espia') || !$('presente').hidden) return; const d = { ArrowRight:1, ArrowLeft:-1 }[e.key];
   if (d) { foco = (foco + d + M.length) % M.length; espiar(foco) } else if (e.key === 'Enter' && foco >= 0 && document.activeElement === document.body) abrir(M[foco]) });
-cv.onclick = e => { if (naBolinha(e)) { $('dica').style.display = 'none'; return devolve() } const i = acha(e); if (i >= 0) abrir(M[i]); else if (gato(e)) brincar() };
+cv.onclick = e => { if (naBolinha(e)) { $('dica').style.display = 'none'; return devolve() } const i = acha(e); if (i >= 0) abrir(M[i]); else if (gato(e)) brincar(); else if (naCaveira(e) && !risada) { risada = 36; Som.fx('risada') } else if (naInterface(e)) Maquina.abre() };
 const rotSom = () => $('som').textContent = Som.mudo ? '♪ som desligado' : '♪ som ligado';
 $('som').onclick = () => { app('mudo', { valor:Som.troca() }); rotSom() }; rotSom();
 if (!window.JA_ABRIU) presente(); inicio();

@@ -17,6 +17,7 @@ PARA, RECADO, DE = carta.get("para", ""), carta.get("recado", "Feliz Natal!"), c
 
 PADRAO = "Padrão: E A D G B E"
 DROP_D = "Drop D: D A D G B E (só a corda mais grossa desce)"
+MIB = "Mi bemol: Eb Ab Db Gb Bb Eb (todas meio tom abaixo)"
 RE = "Ré padrão: D G C F A D (todas um tom abaixo)"
 DO = "Dó padrão: C F Bb Eb G C (todas dois tons abaixo)"
 DROP_C = "Drop C: C G C F A D (Ré padrão, com a corda mais grossa um tom abaixo)"
@@ -43,7 +44,7 @@ MUSICAS = {
     "queens of the stone age - go with the flow": (PADRAO, True, [(Q, DECADE + "Saturation ch - Gain 6.5 - amp only.nam"), (Q, C + "QOTSA IR - AMPEG VT40.wav")], "Algumas tabs usam Dó padrão, mas a guitarra da gravação não desce do Mi grave: em Padrão dá para tocar."),
     "queens of the stone age - my god is the sun": (PADRAO, True, [(Q, DECADE + "Normal ch - Gain 5 - amp only.nam"), (Q, DECADE + "Normal ch - Gain 8 - amp only.nam")], "O projeto já vem montado com estes timbres."),
     "turnstile - holiday": (RE, False, RECTO, "Afinação mais comum da banda. Palhetada firme e paradas bem secas."),
-    "turnstile - mystery": (RE, True, RECTO, "Palhetada firme e paradas bem secas."),
+    "turnstile - dreaming": (RE, False, RECTO, "Do disco Never Enough. Palhetada firme e paradas bem secas."),
     "turnstile - BLACKOUT": (RE, False, [(T, P + "Fulltone OCD v1.5 - HP drive 9 (max).nam"), (T, A + "Orange Rockerverb MK3 - Rock G6 (live rig).nam")], "O projeto já vem montado com estes timbres."),
     "nirvana - in bloom": (PADRAO, False, [(T, P + "Fulltone OCD v1.5 - HP drive 3.nam"), (T, A + "Orange Rockerverb MK3 - Rock G6 (live rig).nam")], "O projeto já vem montado. Os timbres são da pasta Turnstile mesmo."),
     "nirvana - lounge act": (PADRAO, True, [(K, P + "DS-1 Distortion T04 D08.nam"), (K, A + "RHYTHM - B1 - G8.0.nam"), CAB_1960], "Nos versos, desligue o pedal; no refrão, ligue."),
@@ -61,8 +62,8 @@ MUSICAS = {
     "black sabbath - paranoid": (PADRAO, True, [(S, A + "Laney TI15 Iommi - FULL RIG (no IR).nam")], "Captador da ponte. Boa para começar."),
     "black sabbath - iron man": (PADRAO, True, [(S, A + "Laney TI15 Iommi - (head).nam"), (S, C + "Laney LA412 - SM57 pos 1.wav")], "Se soar abafado, desligue a caixa (IR)."),
     "black sabbath - war pigs": (PADRAO, True, [(S, P + "Massive FX Dallas - treble booster, voz Tony.nam"), (S, A + "Laney LA100BL 1969 - edge of breakup FULL RIG (no IR).nam")], "Se faltar ganho, use os timbres de Iron Man."),
-    "megadeth - symphony of destruction": (PADRAO, True, [(M, A + "Marshall AFD100 + TS9 - Symphony of Destruction FULL RIG (no IR).nam")], "Mais lenta que Holy Wars: comece por esta."),
-    "megadeth - holy wars": (PADRAO, True, [(M, A + "Marshall JVM410 + SD-1 - caixa Mustaine FULL RIG (no IR).nam")], "Muito rápida: treine devagar. Noise Gate firme."),
+    "megadeth - symphony of destruction": (PADRAO, True, [(M, A + "Marshall AFD100 + TS9 - Symphony of Destruction FULL RIG (no IR).nam")], "Riff lento e marcado: comece por esta."),
+    "megadeth - a tout le monde": (MIB, True, [(M, A + "Marshall JVM410 + SD-1 - caixa Mustaine FULL RIG (no IR).nam")], "Lenta e quase toda em acordes. Deixe o solo para depois. Na parte limpa, abaixe o volume da guitarra. O disco está um tiquinho acima do afinador."),
     "sepultura - roots bloody roots": (SI, True, [(U, A + "Mesa Dual Rectifier - Red Modern 3 FULL RIG (no IR).nam")], "Pede cordas grossas (.062 na mais grave); com cordas comuns fica muito mole. O disco está um tiquinho abaixo do afinador."),
     "sepultura - refuse resist": (RE, True, [(U, A + "Mesa Triaxis - Lead 2 Yellow + EQ (preamp, ligar Normalize).nam"), (U, C + "Mesa Rectifier 4x12 V30.wav")], "Funciona com cordas comuns."),
     "fiona apple - criminal": (PADRAO, True, [(FA, A + "Fender Deluxe Reverb 1966 - edge (base Criminal) - FULL RIG (no IR).nam")], "Toque leve para ficar limpo, forte para sujar."),
@@ -71,6 +72,7 @@ MUSICAS = {
     "fontaines d.c. - starburster": (PADRAO, True, [(D, A + "Fender Deluxe Reverb 65 + Klon - SM57 FULL RIG (no IR).nam")], "Reverb do GarageBand depois do NAM."),
     "charli xcx - breaking up": (PADRAO, True, [(X, A + "Marshall 1959BJA - Billie Joe settings - amp only.nam"), DOOKIE], "Captador da ponte e palhetada para baixo."),
     "charli xcx - london queen": (PADRAO, True, [(X, A + "Marshall 1959BJA - High 6 - amp only.nam"), DOOKIE], "Captador da ponte e palhetada para baixo."),
+    "charli xcx - rock music": (PADRAO, False, [(X, A + "Marshall 1959BJA - High 6 - amp only.nam"), DOOKIE], "Captador da ponte e palhetada para baixo."),
 }
 
 SIGLAS = {"d.c.": "D.C.", "xcx": "xcx"}

@@ -7,7 +7,7 @@ A="build/Feliz Natal.app"; rm -rf build; mkdir -p "$A/Contents/MacOS" "$A/Conten
 for arq in arm64 x86_64; do swiftc -O -target $arq-apple-macos11.0 main.swift amp.swift -o build/$arq & done
 wait
 lipo -create build/arm64 build/x86_64 -output "$A/Contents/MacOS/FelizNatal"
-cp index.html dados.js bichos.js som.js "$A/Contents/Resources/"
+cp index.html dados.js bichos.js som.js maquina.js "$A/Contents/Resources/"
 python3 icone.py build/icone.png
 mkdir build/i.iconset
 for s in 16 32 128 256 512; do

@@ -11,12 +11,13 @@ Se o Mac bloquear o instalador ou um plugin: Ajustes do Sistema >
 Privacidade e Segurança > role até o fim > "Abrir Mesmo Assim".
 
 LIGAR A GUITARRA
-1. Conecte a interface no Mac e a guitarra na interface.
+1. Conecte a interface no Mac e a guitarra na entrada INST 2.
 2. No GarageBand: menu GarageBand > Ajustes > Áudio/MIDI. Escolha a
    interface em "Dispositivo de Entrada" e em "Dispositivo de Saída".
-3. Ligue o fone na interface, com o volume baixo no começo.
+3. Ligue o fone na interface, com o OUTPUT baixo no começo e o botão
+   DIRECT MONITOR solto.
 4. Na trilha de guitarra, ligue o monitoramento (ícone de ondas).
-5. Ajuste o ganho na interface: toque forte e baixe se acender vermelho.
+5. Ajuste o GAIN 2 na interface: toque forte e baixe se acender vermelho.
 
 TOCAR
 Abra o app Feliz Natal, em Aplicativos (ele abre sozinho no fim da

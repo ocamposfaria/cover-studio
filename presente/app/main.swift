@@ -9,6 +9,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     lazy var music = URL(fileURLWithPath: env["KIT_MUSIC"] ?? NSHomeDirectory() + "/Music")
     var window: NSWindow!
     var web: WKWebView!
+    let acordado = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "música tocando")  // sem App Nap ao minimizar
     var base: AVAudioPlayer?
     var guitar: AVAudioPlayer?
     var loaded = ""
@@ -60,7 +61,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         guard let out = env["KIT_SNAP"] else { return }
         w.evaluateJavaScript(env["KIT_JS"] ?? "0") { _, err in
             if let err = err { print("JS:", err) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (Double(self.env["KIT_SEG"] ?? "") ?? 2)) {
                 w.evaluateJavaScript("document.getElementById('aviso').textContent + ' | ' + document.getElementById('tempo')?.textContent") { r, _ in
                     print("estado:", r ?? "-", "base", self.base?.currentTime ?? -1, "guitarra", self.guitar?.currentTime ?? -1, "vel", self.base?.rate ?? -1, "vol", self.guitar?.volume ?? -1)
                     w.takeSnapshot(with: nil) { img, _ in
