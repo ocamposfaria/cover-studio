@@ -145,7 +145,7 @@ const Som = (() => {
     acende: t => { [67, 71, 74, 79, 83, 86].forEach((n, i) => nota(hz(n), t + i * .08, i === 5 ? .5 : .13, 'square', .12)); nota(hz(55), t + .4, .5, 'triangle', .35) },
   };
   // o macOS pode segurar o áudio até o primeiro clique
-  addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume() });
+  for (const n of ['pointerdown', 'touchend', 'click']) addEventListener(n, () => { if (ctx && ctx.state !== 'running') ctx.resume() });
   const cala = () => { if (!ctx) return; geral.disconnect(); geral = ctx.createGain(); geral.connect(mestre); amp = null; soa = []; licenca.gain.cancelScheduledValues(0); licenca.gain.setValueAtTime(1, ctx.currentTime) };   // corta os efeitos que ainda estão soando
   return { musica, cala, fx(n, i) { liga(); if (ctx.state === 'running') FX[n](ctx.currentTime + .01, i) }, get mudo() { return mudo }, get soando() { return !!fonte && !mudo },
     troca() { mudo = !mudo; liga(); mestre.gain.setTargetAtTime(mudo ? 0 : .5, ctx.currentTime, .03); return mudo }, estado: () => `${ctx?.state} tocando=${!!fonte}`, trilha: () => pronta, saida: () => licenca };

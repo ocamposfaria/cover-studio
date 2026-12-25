@@ -30,3 +30,6 @@ presente/app/build/
 presente/app/dados.js
 # carta pessoal do presente
 presente/carta.json
+# versão de iPad: página gerada e pacote com a carta e as músicas
+presente/ipad/saida/
+*.kit

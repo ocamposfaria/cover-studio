@@ -1,0 +1,2 @@
+{ "name":"Feliz Natal", "short_name":"Feliz Natal", "lang":"pt-BR", "start_url":"./", "scope":"./", "display":"standalone",
+  "background_color":"#120d20", "theme_color":"#120d20", "icons":[{ "src":"icone.png", "sizes":"512x512", "type":"image/png" }] }
