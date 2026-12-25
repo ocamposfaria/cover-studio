@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 ../fichas.py
 A="build/Feliz Natal.app"; rm -rf build; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
-for arq in arm64 x86_64; do swiftc -O -target $arq-apple-macos11.0 main.swift amp.swift -o build/$arq & done
+for arq in arm64 x86_64; do swiftc -O -target $arq-apple-macos11.0 main.swift amp.swift tocador.swift -o build/$arq & done
 wait
 lipo -create build/arm64 build/x86_64 -output "$A/Contents/MacOS/FelizNatal"
 cp index.html dados.js bichos.js som.js maquina.js "$A/Contents/Resources/"
