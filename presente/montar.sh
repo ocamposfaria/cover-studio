@@ -1,6 +1,7 @@
 #!/bin/bash
 # Monta o kit numa pasta ou pendrive: presente/montar.sh /Volumes/PENDRIVE
 # Os covers vêm de covers.txt, um nome de pasta por linha.
+# LEVE=1 leva só a música sem guitarra e a guitarra (o que o app usa), para mandar por AirDrop.
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 [ -d "${1:-}" ] || { echo "uso: $0 <pasta ou pendrive existente>"; exit 1; }
@@ -19,9 +20,13 @@ rsync -rt --exclude .DS_Store "$HOME/Music/NAM/" "$KIT/NAM/"
 while IFS= read -r c; do
   [ -n "$c" ] || continue
   echo "$c"
-  # sem os mixes e vídeos pessoais, e sem a guitarra de comparação
-  rsync -rt --exclude .DS_Store --exclude guitar_6s.wav \
-    --exclude 'exported mixes/*' --exclude 'final video/*' \
-    "$HOME/Music/Covers/$c" "$KIT/Covers/"
+  rm -rf "${KIT:?}/Covers/$c"
+  cp -cRp "$HOME/Music/Covers/$c" "$KIT/Covers/"   # clone: no mesmo disco quase não ocupa espaço
+  # sem os mixes e vídeos pessoais (as pastas vão vazias), e sem a guitarra de comparação
+  for p in "exported mixes" "final video"; do [ ! -d "$KIT/Covers/$c/$p" ] || find "$KIT/Covers/$c/$p" -mindepth 1 -delete; done
+  find "$KIT/Covers/$c" \( -name .DS_Store -o -name guitar_6s.wav \) -delete
+  if [ -n "${LEVE:-}" ]; then
+    for s in drums bass vocals piano other; do rm -f "$KIT/Covers/$c/song and stems/stems/$s.wav"; done
+  fi
 done < "$AQUI/covers.txt"
 du -sh "$KIT"
