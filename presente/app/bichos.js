@@ -66,17 +66,17 @@ function ratinha(k, x, y, { pisca = false, brava = false, sorriso = false, enjoa
 
 /* ---------- labubu, 26x32 ---------- */
 function labubu(k, x, y, { pisca = false, gorro = false, aceno = -1, lingua = 0, vampiro = false, amor = 0, dorme = 0 } = {}) {
-  poe(k, guarda(`labubu${+pisca}${+gorro}${aceno}/${lingua}${+vampiro}${amor}${dorme}`, () => pinta(28, 32, ({ r, forma, k }) => {
-    k.translate(1, 0); const par = g => { g((a, n = 1) => a); g((a, n = 1) => 26 - a - n) };
+  poe(k, guarda(`labubu${+pisca}${+gorro}${aceno}/${lingua}${+vampiro}${amor}${dorme}`, () => pinta(28, 35, ({ r, forma, k }) => {   // a cabeça fica 1 px acima da dela
+    k.translate(1, 1); const desce = n => k.translate(0, n); const par = g => { g((a, n = 1) => a); g((a, n = 1) => 26 - a - n) };
     const F = ['#e2bf94', '#efd2a9', '#cda679'], S = vampiro ? ['#e0d4ee', '#f3ebfa', '#cfc0e2'] : ['#f8cfb2', '#ffdfc9', '#eab897'], B = '#2b1a16';
-    for (const e of [0, 1]) { const X = (a, w) => e ? 26 - a - w : a; forma(F, [[0, X(6, 4), 4], [1, X(5, 6), 6, 9]]); r('#d98f7e', X(7, 2), 2, 2, 7); r('#f2b3a0', X(7, 2), 4, 2, 5) }
-    forma(F, [[22, 7, 12], [23, 6, 14, 6], [29, 7, 12]]); r(F[1], 10, 25, 6, 3); r(F[1], 11, 28, 4, 1);
-    par(m => { r(F[2], m(7, 4), 29, 4, 1); r(S[0], m(6, 5), 30, 5, 2); r(S[1], m(6, 5), 30, 4, 1); r(S[2], m(7), 31); r(S[2], m(9), 31) });
+    for (const e of [0, 1]) { const X = (a, w) => e ? 26 - a - w : a; forma(F, [[0, X(6, 4), 4], [1, X(5, 6), 6, 9]]); r('#d98f7e', X(7, 2), 2, 2, 5); r('#f2b3a0', X(7, 2), 4, 2, 3) }
+    desce(1); forma(F, [[19, 8, 10], [20, 7, 12, 9], [29, 8, 10]]); r(F[1], 10, 25, 6, 3); r(F[1], 11, 28, 4, 1);
+    par(m => { r(F[2], m(8, 4), 29, 4, 1); r(S[0], m(7, 5), 30, 5, 2); r(S[1], m(7, 5), 30, 4, 1); r(S[2], m(8), 31); r(S[2], m(10), 31) });
     const braco = (a, sobe) => { const d = a > 13 ? 1 : -1;
-      if (sobe < 0) { r(F[0], a, 23, 3, 4); r(F[2], d > 0 ? a : a + 2, 23, 1, 4); r(S[0], a, 27, 3, 2); r(S[2], a, 28, 3, 1) }
-      else { r(F[0], a + d, 21, 3, 4); r(F[0], a + d * 3, 19, 3, 4); r(F[2], a + d * 3, 22, 3, 1); r(S[0], a + d * (4 + sobe), 16, 3, 3); r(S[1], a + d * (4 + sobe), 16, 2, 1) } };
-    braco(4, -1); braco(19, aceno);
-    forma(F, [[9, 6, 14], [10, 4, 18, 2], [12, 2, 22, 9], [21, 4, 18], [22, 6, 14]]); r(F[1], 11, 8, 4, 1);                                   // capuz
+      if (sobe < 0) { r(F[0], a, 21, 3, 5); r(F[2], d > 0 ? a : a + 2, 21, 1, 5); r(S[0], a, 26, 3, 2); r(S[2], a, 27, 3, 1) }
+      else { r(F[0], a + d, 19, 3, 4); r(F[0], a + d * 3, 17, 3, 4); r(F[2], a + d * 3, 20, 3, 1); r(S[0], a + d * (4 + sobe), 14, 3, 3); r(S[1], a + d * (4 + sobe), 14, 2, 1) } };
+    braco(5, -1); braco(18, aceno);
+    desce(-3); forma(F, [[9, 7, 12], [10, 5, 16, 2], [12, 3, 20, 9], [21, 5, 16], [22, 7, 12]]); r(F[1], 11, 8, 4, 1);                                   // capuz
     r(S[0], 7, 11, 12, 1); r(S[0], 5, 12, 16, 8); r(S[0], 7, 20, 12, 1);                                                                       // rosto liso
     par(m => { r(amor ? '#ff7d8f' : '#f5a898', m(5, 2), 17, 2, amor ? 2 : 1) });
     if (amor) par(m => { const a = m(5, 5), b = amor > 1 ? 11 : 12; ['XX.XX', 'XXXXX', 'XXXXX', '.XXX.', '..X..'].forEach((l, j) => [...l].forEach((p, i) => p === 'X' && r(j > 2 ? '#d61f50' : '#ff3d6e', a + i, b + j))); r('#ffc2d1', a + 1, b) });
@@ -86,19 +86,19 @@ function labubu(k, x, y, { pisca = false, gorro = false, aceno = -1, lingua = 0,
     r('#b5554f', 12, 16, 2, 1); r('#e08a80', 12, 16);
     if (dorme) { r(B, 11, 18, 4, 1); r(B, 10, 17); r(B, 15, 17); r('#fff', 11, 19); r('#fff', 14, 19) } else { par(m => { r(B, m(7), 17); r(B, m(8), 18) });
     r(B, 9, 19, 8, 1); [9, 11, 14, 16].forEach(a => r('#fff', a, 20)) }                                                                       // sorriso com dentinhos
-    if (vampiro) par(m => { r('#fff', m(9), 20, 1, 2); r('#241940', m(4, 3), 22, 3, 8); r('#d42f4c', m(7), 22, 1, 7); r('#43326e', m(4), 23, 1, 6) });
+    if (vampiro) par(m => { r('#fff', m(9), 20, 1, 2); r('#241940', m(4, 3), 22, 3, 11); r('#d42f4c', m(7), 22, 1, 10); r('#43326e', m(4), 23, 1, 9) });
     if (lingua) { r(B, 9, 18, 8, 2); r('#ff5d7a', 11, 19, 4, 2 + lingua); r('#ff8fa3', 11, 19, 1, 1 + lingua); r('#d43f62', 13, 19, 1, 1 + lingua) }
     r('#6f5a48', 10, 23); r('#6f5a48', 15, 23); r('#6f5a48', 11, 24); r('#6f5a48', 14, 24); r('#d42f4c', 12, 24, 2, 2); r('#ff8fa3', 12, 24);      // palheta no cordão
     if (gorro) { forma(['#d42f4c', '#ff6d86', '#8f1c36'], [[1, 13, 7], [2, 11, 9], [3, 10, 9], [4, 9, 9, 3]]); forma(['#fff', '#fff', '#cfd9f0'], [[7, 7, 12, 3], [2, 19, 4, 4]]) }
-  }, .52)), x - 1, y);
+  }, .52)), x - 1, y - 2);
 }
 
 /* ---------- labubu deitado: 0 = de lado, com o rosto deitado junto; 1 = caído de costas, visto pelos pés ---------- */
 let jeitoDeitado = 0;
 const labubuDeitado = (k, x, y, cheio) => jeitoDeitado ? labubuDeCostas(k, x, y, cheio) : k.drawImage(guarda('deitado' + +cheio, () => {
-  const e = folha(30, 34), c = folha(36, 32), q = c.getContext('2d'); labubu(e.getContext('2d'), 2, 1, { dorme:1 });
+  const e = folha(30, 36), c = folha(36, 32), q = c.getContext('2d'); labubu(e.getContext('2d'), 2, 2, { dorme:1 });
   const vira = (de, ate, desce) => { q.save(); q.beginPath(); q.rect(de, 0, ate - de, 32); q.clip(); q.setTransform(0, 1, 1, 0, 0, desce); q.drawImage(e, 0, 0); q.restore() };   // troca x por y: a cabeça vai para a esquerda e a luz continua em cima
-  vira(23, 36, cheio ? 2 : 3); vira(0, 23, 0); return c;
+  vira(21, 36, cheio ? 2 : 3); vira(0, 21, 0); return c;
 }), Math.round(x), Math.round(y) + 5);
 const labubuDeCostas = (k, x, y, cheio) => poe(k, guarda('costas' + +cheio, () => pinta(30, 22, ({ r, forma, par }) => {
   const F = ['#e2bf94', '#efd2a9', '#cda679'], S = ['#f8cfb2', '#ffdfc9', '#eab897'], B = '#2b1a16', V = ['#d42f4c', '#ff6d86', '#8f1c36'], c = cheio ? 0 : 1;

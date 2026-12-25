@@ -439,7 +439,7 @@ function casal(x, y, t, k = g, pulo = 0) { // ela, ele e um coração que pulsa
   if (E?.f === 'fica' && E.t > 12 && E.t < 92) fala(k, x + 13, y - 3, ['VÃO SE FODER!', 'EU VOU', 'PRA CASA!']);
   if (coracao) SPR(CORACAO, x + 23, y - 7 - (t % 12 < 6 ? 1 : 0), '#ff5d7a', k);
   if (A?.nome === 'beijo' && n > 6) for (let i = 0; i < 6; i++) { const u = n - 6 - i * 3; if (u > 0 && u < 26) SPR(CORACAO, x + 23 + Math.round(Math.sin(i * 2.4) * u * .8), y + 6 - u, ['#ff5d7a', '#ff9eb5', '#c42b48'][i % 3], k) }
-  if (A?.nome === 'pum') { if (n > 2 && n < 30) for (let i = 0; i < 9; i++) { const u = n - 3 - i * 2; if (u >= 0 && u < 10) R(['#a9dcff', '#ffffff', '#cdeaff'][i % 3], x + 36 - Math.round(u * (1.6 + i % 3 * .5)), y + 20 + Math.round(u * u * .12 - u * (i % 4) * .35), i % 3 ? 1 : 2, i % 3 ? 1 : 2, k) }   // cuspe
+  if (A?.nome === 'pum') { if (n > 2 && n < 30) for (let i = 0; i < 9; i++) { const u = n - 3 - i * 2; if (u >= 0 && u < 10) R(['#a9dcff', '#ffffff', '#cdeaff'][i % 3], x + 36 - Math.round(u * (1.6 + i % 3 * .5)), y + 17 + Math.round(u * u * .12 - u * (i % 4) * .35), i % 3 ? 1 : 2, i % 3 ? 1 : 2, k) }   // cuspe
     if (n > 16) for (const l of [0, 1]) { const u = (n + l * 4) % 9; R('#cfc3ee', x + (l ? 20 : 4) + (l ? u >> 2 : -(u >> 2)), y + 4 - u, 3, 2, k) }       // fumacinha de raiva
     if (n > 20) { R('#d42f4c', x + 19, y + 7, 3, 1, k); R('#d42f4c', x + 19, y + 9, 3, 1, k); R('#d42f4c', x + 20, y + 6, 1, 5, k) } }
   if (A?.nome === 'mordida' && n > 22 && n < 34) for (let i = 0; i < 3; i++) morcego(x + 34 + (i - 1) * (n - 20) * 1.4, y - (n - 22) * 2 + i * 3, (n + i) % 4 < 2, k);
