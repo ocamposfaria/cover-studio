@@ -149,12 +149,12 @@ const Maquina = (() => {
     for (let r = 0; r < 5; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) { const a = x + i, c = y + j; if (a >= 0 && c >= 0 && a < W && c < H && pb[c * W + a]) return pb[c * W + a] } return 0;
   }
   function abre() {
-    if (rel) return; if (!T) modelo(); if (atual) app('parar'); if (ligada) app('desligar'); atual = null; $('acoes').hidden = true; $('dica').style.display = 'none';
+    if (rel) return; if (!T) modelo(); if (atual) app('parar'); if (ligada || preparando) app('desligar'); atual = null; Som.musica(true); $('acoes').hidden = true; $('dica').style.display = 'none';
     const M = $('maquina'); M.hidden = false; cv3 = cv3 || M.querySelector('canvas'); k3 = cv3.getContext('2d'); medir();
-    const b = cv.getBoundingClientRect(), m = M.getBoundingClientRect(); origem = [((b.left - m.left + 131 / 200 * b.width) / m.width - .5) * W, ((b.top - m.top + 170 / 190 * b.height) / m.height - .47) * H];   // nasce de onde ela está na neve
+    const b = cv.getBoundingClientRect(), m = M.getBoundingClientRect(); origem = [((b.left - m.left + 131 / 200 * b.width) / m.width - .5) * W, ((b.top - m.top + 170 / cv.height * b.height) / m.height - .47) * H];   // nasce de onde ela está na neve
     u = calmo ? 1 : 0; yaw = -.5; pit = .2; zoom = 1; px = py = 0; alvo = null; solta = !calmo; sobre = escolhida = 0; Som.fx('acende'); painel(); passo(); rel = setInterval(passo, 33);
   }
-  function fecha() { if (!rel) return; clearInterval(rel); rel = null; arrasta = null; $('maquina').hidden = true }
+  function fecha() { if (!rel) return; clearInterval(rel); rel = null; arrasta = null; $('maquina').hidden = true; $('dica').style.display = 'none' }
   function prepara() {
     const M = $('maquina'), c = M.querySelector('canvas'), D = $('dica');
     c.onmousedown = e => { if (u < 1) return; arrasta = { x:e.clientX, y:e.clientY, foi:0 }; vy = vp = 0 };
@@ -166,5 +166,5 @@ const Maquina = (() => {
     c.onwheel = e => { e.preventDefault(); if (u < 1) return; if (alvo) { zoom = alvo.zoom; px = alvo.px; py = alvo.py; alvo = null } solta = false; zoom = Math.max(.7, Math.min(2.6, zoom * Math.exp(-e.deltaY * .003))) };
     addEventListener('resize', () => rel && medir()); addEventListener('keydown', e => { if (rel && e.key === 'Escape') inicio() });
   }
-  return { LETRA, abre, fecha, prepara, mira, get aberta() { return !!rel }, teste:(n, y, p, z) => { for (let i = 0; i < n; i++) passo(); if (y !== undefined) { alvo = null; solta = false; vy = vp = 0; yaw = y; pit = p; zoom = z || 1; px = py = 0; desenha() } } };
+  return { LETRA, abre, fecha, prepara, mira, get aberta() { return !!rel } };
 })();
