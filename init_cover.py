@@ -25,7 +25,7 @@ Pergunta qual é o cover, acha a música no YouTube (ou usa o link que você
 colar), e monta ~/Music/Covers/<artista> - <música>/:
 
     song and stems/<música>.mp3 + stems/     baixado e separado (modo full)
-    garageband project/Projeto.band          cópia de templates/cover.band
+    garageband project/<Artista> - <Música>.band   cópia de templates/cover.band
     exported mixes/  final video/            vazias, prontas para uso
 
 No fim abre o projeto no GarageBand e mostra os stems no Finder. O GarageBand
@@ -47,7 +47,12 @@ from yt_audio import AUDIO_SUBDIR, COVERS_DIR
 
 TEMPLATE = yt_audio.SCRIPT_DIR / "templates" / "cover.band"
 BAND_SUBDIR = "garageband project"
-BAND_NAME = "Projeto.band"  # todo cover tem o mesmo nome de projeto; a pasta diz qual é
+# palavras que ficam minúsculas no meio do título ("Money for Nothing")
+SMALL_WORDS = {"a", "an", "and", "as", "at", "but", "by", "for", "from", "in",
+               "into", "nor", "of", "on", "or", "the", "to", "with"}
+# grafias que o title case erraria
+SPECIAL_WORDS = {"zz": "ZZ", "ac/dc": "AC/DC", "acdc": "AC/DC",
+                 "d.c.": "D.C.", "xcx": "xcx"}
 SEARCH_RESULTS = 5
 
 
@@ -97,7 +102,34 @@ def existing_audio(audio_dir: Path) -> Path | None:
     return None
 
 
-def make_band(base: Path, logger) -> Path | None:
+def title_case(text: str) -> str:
+    """'queens of the stone age' -> 'Queens of the Stone Age'.
+
+    Palavra que já tem maiúscula fica como está (BLACKOUT); primeira e última
+    sempre maiúsculas; parênteses contam como início ("(Eliminator)").
+    """
+    words = text.split()
+    out = []
+    for i, w in enumerate(words):
+        lead = w[: len(w) - len(w.lstrip("(["))]
+        core = w[len(lead):]
+        if any(c.isupper() for c in core):
+            out.append(w)
+        elif core.lower() in SPECIAL_WORDS:
+            out.append(lead + SPECIAL_WORDS[core.lower()])
+        elif 0 < i < len(words) - 1 and not lead and core.lower() in SMALL_WORDS:
+            out.append(core.lower())
+        else:
+            out.append(lead + core[:1].upper() + core[1:])
+    return " ".join(out)
+
+
+def band_name(artist: str, song: str) -> str:
+    """Nome do projeto do GarageBand: 'Dire Straits - Money for Nothing.band'."""
+    return f"{title_case(artist)} - {title_case(song)}.band"
+
+
+def make_band(base: Path, name: str, logger) -> Path | None:
     """Copia o template do GarageBand para o cover, se ainda não houver projeto."""
     band_dir = base / BAND_SUBDIR
     existing = sorted(band_dir.glob("*.band"))
@@ -107,7 +139,7 @@ def make_band(base: Path, logger) -> Path | None:
     if not TEMPLATE.exists():
         logger.warning(f"Sem template em {TEMPLATE}; crie o projeto no GarageBand à mão.")
         return None
-    band = band_dir / BAND_NAME
+    band = band_dir / name
     shutil.copytree(TEMPLATE, band)
     logger.info(f"🎛  Projeto do GarageBand: {band}")
     return band
@@ -152,7 +184,7 @@ def main() -> int:
     elif not yt_audio.separate_file(audio, audio_dir, logger, args.stems_mode, "auto", "wav", 1):
         return 1
 
-    band = make_band(base, logger)
+    band = make_band(base, band_name(artist, song), logger)
 
     logger.info(f"✅ Pronto: {base}")
     if not args.no_open:

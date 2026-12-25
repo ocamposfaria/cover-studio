@@ -14,7 +14,8 @@ e monta a pasta do cover com o projeto do GarageBand.
 
 Ele monta `~/Music/Covers/<artista> - <música>/`, baixa a música como
 `<música>.mp3`, separa os stems (modo `full`), copia `templates/cover.band`
-para `garageband project/Projeto.band`, abre o projeto e mostra os stems no
+para `garageband project/<Artista> - <Música>.band` (ex.: `Dire Straits - Money
+for Nothing.band`), abre o projeto e mostra os stems no
 Finder. O GarageBand não tem API para inserir faixas, então arrastar os stems
 para o projeto é manual. Se o cover já existir, ele só completa o que faltar.
 
@@ -100,9 +101,18 @@ lento).
 
 `plugins/doubler/` é um Audio Unit que duplica o sinal e abre em estéreo:
 **esquerda seca, direita atrasada** (efeito Haas). Como é um plugin, você ouve
-dobrado enquanto toca, coisa que duas trilhas no GarageBand não fazem. Um único
-parâmetro, **Delay** (0-100 ms, padrão 20). Entre 10 e 30 ms soa como duas
-guitarras gravadas; acima de ~40 ms vira eco. Não adiciona latência.
+dobrado enquanto toca, coisa que duas trilhas no GarageBand não fazem. São três
+controles:
+
+- **Delay** (0-100 ms, padrão 20): entre 10 e 30 ms soa como duas guitarras
+  gravadas; acima de ~40 ms vira eco.
+- **Auto Center** (ligado por padrão): a esquerda parece mais alta porque chega
+  primeiro. Ligado, ele abaixa a esquerda conforme o Delay para recentrar. A
+  curva é uma aproximação; projetos salvos antes dele abrem desligados.
+- **Pan** (-100 a +100, padrão 0): ajuste fino, somado ao Auto Center. Só
+  abaixa o lado oposto.
+
+Não adiciona latência.
 
 ```bash
 plugins/doubler/build.sh install   # compila, testa, instala e valida com auval
@@ -127,7 +137,7 @@ Um cover tem esta cara (o `init_cover.py` e o `--cover` montam igual):
 │       ├── guitar_6s.wav    # htdemucs_6s, para comparar
 │       ├── no_guitar.wav    # ← tocar em cima
 │       └── bass.wav  drums.wav  vocals.wav  piano.wav  other.wav
-├── garageband project/   Projeto.band (copiado do template)
+├── garageband project/   Nirvana - Sappy.band (copiado do template)
 ├── exported mixes/       os bounces de áudio
 └── final video/          o vídeo do cover
 ```

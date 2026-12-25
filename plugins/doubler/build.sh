@@ -31,7 +31,16 @@ for f in "${SDK_SRC[@]}"; do SOURCES+=("$SDK/src/AudioUnitSDK/$f.cpp"); done
 echo "→ compilando"
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS"
-clang++ "${CXXFLAGS[@]}" -bundle "${SOURCES[@]}" "${FRAMEWORKS[@]}" \
+# Um processo por arquivo, até 6 de cada vez.
+OBJ="$BUILD/obj"
+rm -rf "$OBJ"
+mkdir -p "$OBJ"
+printf '%s\0' "${SOURCES[@]}" | xargs -0 -n 1 -P 6 sh -c '
+	obj="$1"; shift
+	for src; do :; done
+	clang++ "$@" -c -o "$obj/$(basename "$src" .cpp).o"
+' sh "$OBJ" "${CXXFLAGS[@]}"
+clang++ "${ARCHS[@]}" -mmacosx-version-min=11.0 -bundle "$OBJ"/*.o "${FRAMEWORKS[@]}" \
 	-Wl,-exported_symbol,_DoublerFactory \
 	-o "$BUNDLE/Contents/MacOS/Doubler"
 cp "$HERE/Info.plist" "$BUNDLE/Contents/Info.plist"

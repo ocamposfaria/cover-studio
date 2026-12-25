@@ -97,6 +97,7 @@ public:
 				 kAudioUnitScope_Input, 0, &cb, sizeof(cb)),
 			"render callback");
 		SetDelay(delayMs);
+		SetAutoCenter(false); // os testes de ganho 1 medem o caminho puro
 		mInitStatus = AudioUnitInitialize(mUnit);
 	}
 
@@ -112,6 +113,24 @@ public:
 	void SetDelay(float ms)
 	{
 		Must(AudioUnitSetParameter(mUnit, 0, kAudioUnitScope_Global, 0, ms, 0), "set delay");
+	}
+
+	void SetAutoCenter(bool on)
+	{
+		Must(AudioUnitSetParameter(mUnit, 2, kAudioUnitScope_Global, 0, on ? 1.0f : 0.0f, 0),
+			"set auto center");
+	}
+
+	float Get(AudioUnitParameterID id)
+	{
+		AudioUnitParameterValue v = 0;
+		Must(AudioUnitGetParameter(mUnit, id, kAudioUnitScope_Global, 0, &v), "ler parâmetro");
+		return v;
+	}
+
+	void SetPan(float pan)
+	{
+		Must(AudioUnitSetParameter(mUnit, 1, kAudioUnitScope_Global, 0, pan, 0), "set pan");
 	}
 
 	void SetInput(Channels ch)
@@ -263,6 +282,94 @@ int main(int argc, char** argv)
 		}
 		CHECK(err < 1e-3, "depois de assentar, direita deveria ser a entrada 40 ms atrás (erro %g)",
 			err);
+	}
+
+	{
+		std::printf("  pan: abaixa só o lado oposto, sem clique\n");
+		const float pans[] = { 0.0f, 50.0f, 100.0f, -50.0f, -100.0f };
+		const double half = std::sqrt(0.5);
+		const double wantL[] = { 1, half, 0, 1, 1 };
+		const double wantR[] = { 1, 1, 1, half, 0 };
+		for (int k = 0; k < 5; ++k) {
+			Rig rig(comp, 48000, 1, 20.0f);
+			rig.SetPan(pans[k]);
+			Must(AudioUnitReset(rig.Unit(), kAudioUnitScope_Global, 0), "reset");
+			rig.SetInput({ Impulse(4800, 100) });
+			auto out = rig.Render(4800);
+			CHECK(std::fabs(out[0][100] - wantL[k]) < 1e-6 && std::fabs(out[1][1060] - wantR[k]) < 1e-6,
+				"pan %g: esperado %g/%g, saiu %g/%g", pans[k], wantL[k], wantR[k], out[0][100],
+				out[1][1060]);
+		}
+		Rig rig(comp, 48000, 1, 20.0f);
+		rig.SetInput({ std::vector<float>(48000, 1.0f) });
+		rig.Render(4800);
+		rig.SetPan(100.0f);
+		auto out = rig.Render(43200);
+		double maxStep = 0;
+		for (size_t i = 1; i < out[0].size(); ++i) {
+			maxStep = std::max(maxStep, static_cast<double>(std::fabs(out[0][i] - out[0][i - 1])));
+		}
+		CHECK(maxStep < 0.001 && std::fabs(out[0].back()) < 1e-3,
+			"pan girado tocando: salto %g, final %g", maxStep, out[0].back());
+	}
+
+	{
+		std::printf("  auto center: acompanha o delay e soma com o pan\n");
+		struct Case {
+			float ms, pan;
+			double effective;
+		};
+		const Case cases[] = { { 0, 0, 0 }, { 3, 0, 42.5 }, { 20, 0, 60 }, { 50, 0, 35 },
+			{ 100, 0, 0 }, { 20, 20, 80 }, { 20, -60, 0 }, { 20, 100, 100 } };
+		for (const auto& c : cases) {
+			Rig rig(comp, 48000, 1, c.ms);
+			rig.SetAutoCenter(true);
+			rig.SetPan(c.pan);
+			Must(AudioUnitReset(rig.Unit(), kAudioUnitScope_Global, 0), "reset");
+			rig.SetInput({ Impulse(9600, 100) });
+			auto out = rig.Render(9600);
+			const double want = std::cos(c.effective / 100 * std::numbers::pi / 2);
+			const auto r = static_cast<size_t>(100 + c.ms * 48);
+			CHECK(std::fabs(out[0][100] - want) < 1e-6 && std::fabs(out[1][r] - 1) < 1e-6,
+				"delay %g pan %g: esquerda deveria ser %g, é %g (direita %g)", c.ms, c.pan, want,
+				out[0][100], out[1][r]);
+		}
+	}
+
+	{
+		std::printf("  projeto salvo pela versão antiga abre com a compensação desligada\n");
+		Rig rig(comp, 48000, 1, 33.0f);
+		rig.SetPan(40.0f);
+		for (UInt32 keep = 1; keep <= 2; ++keep) { // 1 = só Delay (1.0), 2 = Delay + Pan (1.1)
+			CFPropertyListRef state = nullptr;
+			UInt32 size = sizeof(state);
+			rig.SetPan(40.0f);
+			Must(AudioUnitGetProperty(rig.Unit(), kAudioUnitProperty_ClassInfo,
+					 kAudioUnitScope_Global, 0, &state, &size),
+				"ler ClassInfo");
+			auto old = CFDictionaryCreateMutableCopy(
+				nullptr, 0, static_cast<CFDictionaryRef>(state));
+			auto data = static_cast<CFDataRef>(CFDictionaryGetValue(old, CFSTR("data")));
+			// escopo, elemento, contagem (big-endian) e depois pares de id e valor
+			auto cut = CFDataCreateMutableCopy(nullptr, 0, data);
+			CHECK(CFDataGetLength(cut) == 12 + 3 * 8 && CFDataGetBytePtr(cut)[11] == 3,
+				"formato de estado inesperado");
+			CFDataSetLength(cut, 12 + keep * 8);
+			CFDataGetMutableBytePtr(cut)[11] = static_cast<UInt8>(keep);
+			CFDictionarySetValue(old, CFSTR("data"), cut);
+			rig.SetAutoCenter(true);
+			rig.SetPan(-70.0f);
+			CFPropertyListRef plist = old;
+			Must(AudioUnitSetProperty(rig.Unit(), kAudioUnitProperty_ClassInfo,
+					 kAudioUnitScope_Global, 0, &plist, sizeof(plist)),
+				"restaurar estado antigo");
+			CHECK(rig.Get(0) == 33.0f && rig.Get(1) == (keep == 2 ? 40.0f : 0.0f) && rig.Get(2) == 0,
+				"estado antigo (%u) voltou delay %g pan %g auto %g", keep, rig.Get(0), rig.Get(1),
+				rig.Get(2));
+			CFRelease(cut);
+			CFRelease(old);
+			CFRelease(state);
+		}
 	}
 
 	{
