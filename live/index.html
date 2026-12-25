@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cover Studio — tab ao vivo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 14px -apple-system, system-ui, sans-serif; overflow: hidden; }
+  #stage { position: relative; width: 100vw; height: 100vh; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  video.mirror { transform: scaleX(-1); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #panel { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,.7); padding: 10px 12px; border-radius: 10px; display: grid; gap: 6px; max-width: 360px; }
+  #panel.hidden > :not(#toggle) { display: none; }
+  #panel label { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  select, input[type=text] { background: #222; color: #eee; border: 1px solid #444; border-radius: 6px; padding: 3px 6px; max-width: 220px; }
+  button { background: #ffc400; color: #111; border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 600; cursor: pointer; }
+  #toggle { background: #333; color: #eee; }
+  small { color: #999; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" autoplay playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="panel">
+    <button id="toggle">ocultar painel</button>
+    <button id="start">Começar</button>
+    <label>Câmera <select id="camSel"></select></label>
+    <label>Entrada (guitarra) <select id="micSel"></select></label>
+    <label>Canal da interface <select id="chanSel"><option value="0">1 (esq.)</option><option value="1">2 (dir.)</option></select></label>
+    <label>Afinação <select id="tuning">
+      <option value="E2 A2 D3 G3 B3 E4" selected>Padrão (E A D G B E)</option>
+      <option value="D#2 G#2 C#3 F#3 A#3 D#4">Meio tom abaixo (Eb)</option>
+      <option value="D2 G2 C3 F3 A3 D4">Um tom abaixo (D)</option>
+      <option value="D2 A2 D3 G3 B3 E4">Drop D</option>
+      <option value="C#2 G#2 C#3 F#3 A#3 D#4">Drop C#</option>
+      <option value="C2 G2 C3 F3 A3 D4">Drop C</option>
+      <option value="B1 F#2 B2 E3 G#3 C#4">Drop B</option>
+      <option value="D2 A2 D3 G3 A3 D4">DADGAD</option>
+      <option value="D2 G2 D3 G3 B3 D4">Open G</option>
+      <option value="D2 A2 D3 F#3 A3 D4">Open D</option>
+    </select></label>
+    <label>Sensibilidade <input id="sens" type="range" min="1" max="100" value="60"></label>
+    <label>Espelhar câmera <input id="mirror" type="checkbox"></label>
+    <div id="status" style="font-family:Menlo,monospace;color:#ffc400">parado</div>
+    <div style="background:#333;height:8px;border-radius:4px"><div id="meter" style="background:#4caf50;height:8px;width:0;border-radius:4px"></div></div>
+    <small>Use a guitarra limpa (direto da interface). Ataques abaixo da corda mais grave viram power chord.</small>
+  </div>
+</div>
+<script>
+const NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const $ = id => document.getElementById(id);
+const cam = $("cam"), cv = $("overlay"), ctx = cv.getContext("2d");
+let analyser2, spec, pending = null, tuning = [], audio, analyser, buf, notes = [], hand = 5, last = null, rmsAvg = 0, current = null;
+
+function parseTuning() {
+  tuning = $("tuning").value.trim().split(/\s+/).map(n => {
+    const m = n.match(/^([A-G]#?)(-?\d)$/i); return NAMES.indexOf(m[1].toUpperCase()) + 12 * (+m[2] + 1);
+  });
+}
+const midiName = m => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+
+async function listDevices() {
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  for (const [sel, kind] of [[$("camSel"), "videoinput"], [$("micSel"), "audioinput"]]) {
+    const keep = sel.value; sel.innerHTML = "";
+    devs.filter(d => d.kind === kind).forEach(d => sel.add(new Option(d.label || kind, d.deviceId)));
+    if (keep) sel.value = keep;
+  }
+}
+
+async function start() {
+  parseTuning();
+  try {
+    cam.srcObject = await navigator.mediaDevices.getUserMedia({ video: $("camSel").value ? { deviceId: { exact: $("camSel").value } } : true });
+  } catch (e) { $("status").textContent = "câmera falhou: " + e.message; }
+  const a = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: $("micSel").value ? { exact: $("micSel").value } : undefined,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } });
+  await listDevices();
+  if (audio) audio.close();
+  audio = new AudioContext({ latencyHint: "interactive" });
+  await audio.resume();
+  const src = audio.createMediaStreamSource(a);
+  const split = audio.createChannelSplitter(2);
+  src.connect(split);
+  analyser = audio.createAnalyser();
+  analyser.fftSize = 4096;
+  const ch = Math.min(+$("chanSel").value, src.channelCount - 1);
+  split.connect(analyser, ch);
+  analyser2 = audio.createAnalyser(); analyser2.fftSize = 8192; analyser2.smoothingTimeConstant = 0;
+  split.connect(analyser2, ch);
+  spec = new Float32Array(analyser2.frequencyBinCount);
+  buf = new Float32Array(analyser.fftSize);
+  $("start").textContent = "Reiniciar";
+}
+
+// YIN: frequência fundamental de um bloco de áudio
+function yin(x, sr) {
+  const half = x.length >> 1, d = new Float32Array(half);
+  for (let t = 1; t < half; t++) { let s = 0; for (let i = 0; i < half; i++) { const q = x[i] - x[i + t]; s += q * q; } d[t] = s; }
+  let run = 0; d[0] = 1;
+  for (let t = 1; t < half; t++) { run += d[t]; d[t] = d[t] * t / (run || 1); }
+  const minT = Math.floor(sr / 1400), maxT = Math.min(half - 1, Math.floor(sr / 30));
+  for (let t = minT; t < maxT; t++) {
+    if (d[t] < 0.1) {
+      while (t + 1 < maxT && d[t + 1] < d[t]) t++;
+      const a = d[t - 1], b = d[t], c = d[t + 1], p = (a - c) / (2 * (a - 2 * b + c)) || 0;
+      return { f: sr / (t + p), conf: 1 - b };
+    }
+  }
+  return null;
+}
+
+// escolhe corda/casa de cada nota: cordas diferentes, mão fechada (≤ 4 casas), perto da posição atual
+function place(midis) {
+  midis = [...new Set(midis)].sort((x, y) => x - y).slice(0, tuning.length);
+  let best = null;
+  const pick = (i, used, out) => {
+    if (i === midis.length) {
+      const fr = out.map(o => o.f).filter(f => f > 0);
+      const lo = fr.length ? Math.min(...fr) : hand, hi = fr.length ? Math.max(...fr) : hand;
+      if (hi - lo > 4) return;
+      const center = (lo + hi) / 2;
+      const opens = out.filter(o => o.f === 0).length;
+      // corda solta custa um pouco: senão ela sempre ganha da mesma nota casada
+      const score = Math.abs(center - hand) + opens * 1.5 + (hi - lo) * 0.3 + center * 0.03;
+      if (!best || score < best.score) best = { score, out: out.slice(), center, fretted: fr.length };
+      return;
+    }
+    tuning.forEach((open, st) => {
+      const f = midis[i] - open;
+      if (f < 0 || f > 20 || used & (1 << st)) return;
+      // em acorde, notas mais graves ficam em cordas mais graves
+      if (out.length && st <= out[out.length - 1].s) return;
+      out.push({ s: st, f }); pick(i + 1, used | (1 << st), out); out.pop();
+    });
+  };
+  pick(0, 0, []);
+  if (!best) return null;
+  if (best.fretted) hand = hand * 0.5 + best.center * 0.5;
+  return best.out;
+}
+
+// várias notas ao mesmo tempo: saliência harmônica no espectro, retirando cada nota achada
+function polyNotes() {
+  if (!spec) return [];
+  analyser2.getFloatFrequencyData(spec);
+  const sr = audio.sampleRate, N = analyser2.fftSize, mag = spec.map(db => Math.pow(10, db / 20));
+  const W = [1, .8, .65, .5, .4, .35];
+  const peak = f => { const k = Math.round(f * N / sr); let m = 0, at = k; for (let j = k - 1; j <= k + 1; j++) if (mag[j] > m) { m = mag[j]; at = j; } return [m, at]; };
+  const sal = m => { const f0 = 440 * Math.pow(2, (m - 69) / 12); let s = 0;
+    for (let h = 1; h <= W.length; h++) { if (f0 * h > sr / 2 - 50) break; s += W[h - 1] * peak(f0 * h)[0]; } return s; };
+  const found = [], lo = tuning[0], hi = tuning[tuning.length - 1] + 20;
+  let first = 0;
+  for (let it = 0; it < 6; it++) {
+    let bm = -1, bs = 0;
+    for (let m = lo; m <= hi; m++) { if (found.includes(m)) continue; const v = sal(m); if (v > bs) { bs = v; bm = m; } }
+    if (bm < 0 || (first && bs < first * 0.35)) break;
+    // fundamental precisa existir de verdade (evita a oitava de baixo "fantasma")
+    const f0 = 440 * Math.pow(2, (bm - 69) / 12);
+    if (peak(f0)[0] < 0.08 * peak(f0 * 2)[0]) { // sem fundamental: retira e segue
+      for (let h = 1; h <= 6; h++) { const [, at] = peak(f0 * h); mag[at] *= 0.3; } continue; }
+    if (!first) first = bs;
+    found.push(bm);
+    for (let h = 1; h <= 6; h++) { const [, at] = peak(f0 * h); for (let j = at - 1; j <= at + 1; j++) mag[j] *= 0.15; }
+  }
+  return found;
+}
+
+const mode = a => { const c = {}; let b = a[0]; for (const x of a) if ((c[x] = (c[x] || 0) + 1) > c[b]) b = x; return b; };
+
+function detect(now) {
+  analyser.getFloatTimeDomainData(buf);
+  let rms = 0; for (const v of buf) rms += v * v; rms = Math.sqrt(rms / buf.length);
+  const gate = 0.0003 * Math.pow(30, (100 - $("sens").value) / 100);
+  const attack = rms > gate && rms > rmsAvg * 1.6 + 1e-4;
+  rmsAvg = rmsAvg * 0.85 + rms * 0.15;
+  $("meter").style.width = Math.min(100, Math.sqrt(rms / gate) * 50) + "%";
+  $("meter").style.background = rms > gate ? "#4caf50" : "#777";
+  if (rms < gate) { current = null; return; }
+  const p = yin(buf, audio.sampleRate);
+  $("status").textContent = `${audio.state} · nível ${(20 * Math.log10(rms + 1e-9)).toFixed(0)} dB · ` + (p ? `${p.f.toFixed(1)} Hz conf ${p.conf.toFixed(2)}` : "sem altura");
+  if (!p || p.conf < 0.8) return;
+  let midi = Math.round(69 + 12 * Math.log2(p.f / 440)), power = false;
+  if (midi < tuning[0]) { midi += 12; power = true; }  // fundamental "fantasma" de root + quinta
+  const key = midi + (power ? "p" : "");
+  // a palhetada abre uma janela; a nota só é registrada quando a altura estabiliza
+  if (attack && (!pending || now - pending.t > 60)) pending = { t: now, votes: [] };
+  if (!pending && last && key !== last.key) pending = { t: now, votes: [], legato: true };
+  if (!pending) return;
+  pending.votes.push(key);
+  const v = pending.votes, n = v.length;
+  const stable = n >= 3 && v[n - 1] === v[n - 2] && v[n - 2] === v[n - 3];
+  const timeout = now - pending.t > 180 && n >= 2;
+  if (!stable && !timeout) return;
+  const win = stable ? v[n - 1] : mode(v), legato = pending.legato;
+  pending = null;
+  if (legato && last && win === last.key) return;  // oscilação, não nota nova
+  midi = parseInt(win); power = win.endsWith("p");
+  if (last && win === last.key && now - last.t < 150) return;  // mesma nota ainda soando
+  const poly = polyNotes();
+  const chord = poly.length >= 2 ? poly : power ? [midi, midi + 7] : [midi];
+  const pos = place(chord);
+  if (!pos) return;
+  last = { t: now, midi, power, pos, key: win };
+  notes.push(last);
+  if (notes.length > 400) notes.shift();
+  current = last;
+}
+
+function draw(now) {
+  const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
+  const k = devicePixelRatio, n = tuning.length || 6;
+  const tabH = 230 * k, top = H - tabH, gap = (tabH - 60 * k) / (n - 1), playX = W - 160 * k, speed = 0.25 * k;
+  ctx.fillStyle = "rgba(14,14,18,.88)"; ctx.fillRect(0, top, W, tabH);
+  const y = s => top + 30 * k + (n - 1 - s) * gap;
+  ctx.strokeStyle = "rgba(150,150,165,.6)"; ctx.lineWidth = 2 * k;
+  ctx.font = `${18 * k}px Menlo, monospace`; ctx.fillStyle = "#999"; ctx.textBaseline = "middle";
+  for (let s = 0; s < n; s++) {
+    ctx.beginPath(); ctx.moveTo(50 * k, y(s)); ctx.lineTo(W, y(s)); ctx.stroke();
+    ctx.fillText(midiName(tuning[s]).replace(/-?\d+$/, ""), 14 * k, y(s));
+  }
+  ctx.font = `bold ${26 * k}px Menlo, monospace`; ctx.textAlign = "center";
+  for (const nt of notes) {
+    const x = playX - (now - nt.t) * speed;
+    if (x < 40 * k) continue;
+    const fresh = now - nt.t < 250;
+    for (const { s, f } of nt.pos) {
+      const w = ctx.measureText(f).width + 16 * k;
+      ctx.fillStyle = fresh ? "#ffc400" : "#16161b";
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y(s) - 17 * k, w, 34 * k, 7 * k); ctx.fill();
+      ctx.fillStyle = fresh ? "#111" : "#f2f2f2"; ctx.fillText(f, x, y(s) + 1 * k);
+    }
+  }
+  ctx.strokeStyle = "#ffc400"; ctx.lineWidth = 3 * k;
+  ctx.beginPath(); ctx.moveTo(playX + 30 * k, top + 10 * k); ctx.lineTo(playX + 30 * k, H - 10 * k); ctx.stroke();
+  if (current) {
+    const label = midiName(current.midi) + (current.power ? "5" : "");
+    ctx.textAlign = "right"; ctx.font = `bold ${64 * k}px -apple-system, sans-serif`;
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(W - 300 * k, top - 100 * k, 300 * k, 90 * k);
+    ctx.fillStyle = "#ffc400"; ctx.fillText(label, W - 24 * k, top - 55 * k);
+  }
+  ctx.textAlign = "left";
+}
+
+function loop() {
+  const now = performance.now();
+  if (analyser) detect(now);
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+$("start").onclick = () => start().catch(e => { $("status").textContent = "entrada falhou: " + e.message; });
+$("tuning").onchange = parseTuning;
+$("mirror").onchange = e => cam.classList.toggle("mirror", e.target.checked);
+$("toggle").onclick = () => { const p = $("panel"); p.classList.toggle("hidden"); $("toggle").textContent = p.classList.contains("hidden") ? "painel" : "ocultar painel"; };
+navigator.mediaDevices.enumerateDevices().then(listDevices);
+parseTuning();
+loop();
+</script>
+</body>
+</html>
