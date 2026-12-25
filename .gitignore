@@ -24,3 +24,9 @@ stems/
 # plugin Doubler: SDK baixado e saída do build
 plugins/doubler/.deps/
 plugins/doubler/build/
+
+# app de Natal: gerados por presente/app/build.sh
+presente/app/build/
+presente/app/dados.js
+# carta pessoal do presente
+presente/carta.json

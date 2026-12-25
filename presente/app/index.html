@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Feliz Natal!</title>
+<style>
+:root { --noite:#120d20; --painel:#1f1836; --borda:#43366b; --neve:#f3eefb; --fraco:#b9acd8; --ouro:#f9c74f; --vermelho:#a3213a; }
+* { box-sizing:border-box; margin:0 }
+html,body { height:100%; background:var(--noite); color:var(--neve); font:14px/1.5 Menlo,ui-monospace,monospace; overflow:hidden; user-select:none; cursor:default }
+body { display:grid; grid-template-columns:minmax(500px,1.2fr) minmax(400px,1fr) }
+#cena { position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(#1a1232 50%,#eef2fb 50%); min-width:0; min-height:0 }
+canvas { image-rendering:pixelated }
+#dica { position:absolute; pointer-events:none; background:var(--neve); color:var(--noite); padding:3px 8px; font-size:12px; font-weight:700; white-space:nowrap; transform:translate(-50%,-150%); display:none }
+main { overflow-y:auto; background:var(--painel); border-left:4px solid var(--borda); padding:24px }
+button { font:inherit; color:inherit; background:none; border:0; text-align:left; cursor:pointer }
+button:focus-visible, input:focus-visible { outline:3px solid var(--ouro); outline-offset:2px }
+h1 { font-size:22px; line-height:1.25 } h2 { font-size:13px; color:var(--ouro); margin:22px 0 8px }
+p { max-width:60ch } .fraco { color:var(--fraco) }
+.bola { display:inline-block; width:10px; height:10px; margin-right:9px; flex:none }
+.musica { display:flex; align-items:center; width:100%; padding:4px 8px } .musica:hover { background:var(--borda) }
+.musica .ok { margin-left:auto; color:var(--ouro) }
+.botao { background:var(--vermelho); color:#fff; font-weight:700; padding:10px 16px; box-shadow:inset -4px -4px 0 #6d1226, inset 4px 4px 0 #cf4460 }
+.botao:active { box-shadow:inset 4px 4px 0 #6d1226 }
+.sec { background:var(--borda); box-shadow:inset -3px -3px 0 #2c234c, inset 3px 3px 0 #6550a0 }
+.linha { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.cordas button { width:46px; height:46px; text-align:center; font-weight:700; font-size:16px; background:#6b3f22; box-shadow:inset -4px -4px 0 #4a2a16, inset 4px 4px 0 #935c36 }
+.cordas button:active, .cordas .on { background:var(--ouro); color:var(--noite); box-shadow:none }
+.tag { background:var(--ouro); color:var(--noite); font-size:12px; font-weight:700; padding:1px 7px }
+.timbre { display:block; width:100%; padding:9px 12px; background:#2c234c; border-left:6px solid; margin-bottom:6px } .timbre:hover { background:var(--borda) }
+.timbre b { display:block; font-size:12px } .timbre span { overflow-wrap:anywhere }
+label { display:grid; grid-template-columns:92px 1fr 52px; gap:10px; align-items:center; margin-top:8px }
+input[type=range] { accent-color:var(--ouro); width:100% }
+.medidor { height:10px; background:#120d20; margin-top:10px } .medidor i { display:block; height:100%; width:0; background:#3ddc84 }
+#agulha { position:relative; height:26px; background:#120d20; margin-top:10px } #agulha::before { content:''; position:absolute; left:calc(50% - 14px); width:28px; height:100%; background:#2a7a48 }
+#agulha i { position:absolute; top:0; width:6px; height:100%; margin-left:-3px; background:var(--ouro); left:50%; visibility:hidden }
+#presente { position:fixed; inset:0; z-index:5; background:#120d20; display:flex; flex-direction:column; align-items:center; justify-content:center }
+#presente[hidden] { display:none }
+#presente > canvas { width:min(100vw,160vh); position:absolute; inset:0; margin:auto; cursor:pointer }
+#abra { position:absolute; bottom:12%; font-size:18px; font-weight:700; animation:pisca 1.2s steps(2,jump-none) infinite } @keyframes pisca { to { opacity:.35 } }
+#carta { position:relative; width:min(620px,88vw); max-height:88vh; overflow:auto; background:#f4ead8; color:#2b1a2e; padding:22px 36px; box-shadow:0 0 0 4px #120d20, 0 0 0 8px #a3213a, 0 0 0 12px #120d20; font-size:16px; line-height:1.65 }
+#par { width:calc(58px * var(--px,3)); max-width:174px; image-rendering:pixelated; display:block; margin:0 auto 10px }
+#carta h1 { color:#a3213a; font-size:25px; margin-bottom:10px } #carta p { white-space:pre-wrap } #carta .de { text-align:right; font-weight:700; margin:4px 0 12px; min-height:1.6em }
+.fala { background:#2c234c; padding:16px 18px; margin-top:14px; box-shadow:inset -3px -3px 0 #1f1836, inset 3px 3px 0 #6550a0 } .fala li { margin:8px 0 } .fala ol { padding-left:24px }
+#boneco { width:calc(72px * var(--px,3)); image-rendering:pixelated; margin-top:16px; display:block }
+#acoes { position:absolute; display:grid; grid-template-columns:repeat(3,auto); gap:4px; transform:translate(-50%,-100%); padding:6px 6px 12px } #acoes[hidden] { display:none }
+#acoes button { background:#1f1836; color:var(--neve); font-size:12px; font-weight:700; padding:6px 9px; white-space:nowrap; box-shadow:inset -2px -2px 0 #120d20, inset 2px 2px 0 #6550a0 } #acoes button:hover { background:var(--vermelho) }
+#som { position:absolute; left:14px; top:12px; font-size:12px; padding:4px 6px }
+#espia { background:#2c234c; margin-top:24px; padding:18px 20px; min-height:112px; box-shadow:inset -3px -3px 0 #1f1836, inset 3px 3px 0 #6550a0 }
+#aviso { z-index:6; position:fixed; right:24px; bottom:20px; background:var(--ouro); color:var(--noite); font-weight:700; padding:8px 14px } #aviso:empty { display:none }
+</style>
+<div id="cena"><canvas id="c" width="200" height="190" role="img" aria-label="Árvore de Natal em pixel art; cada bolinha é uma música"></canvas><div id="dica"></div><div id="acoes" hidden></div><button id="som" class="fraco"></button></div>
+<main id="painel"></main>
+<div id="presente" hidden></div>
+<div id="aviso" role="status"></div>
+<script src="dados.js"></script>
+<script src="bichos.js"></script>
+<script src="som.js"></script>
+<script>
+const M = DADOS.musicas, $ = id => document.getElementById(id);
+const CORES = ['#e63946','#4cc9f0','#cdb4fe','#ff8c42','#f9c74f','#adb5bd','#9d4edd','#ff70a6','#bc6c25','#80ffdb','#4c6ef5','#f1faee','#ff4fd8'];
+const artistas = [...new Set(M.map(m => m.artista))], cor = m => CORES[artistas.indexOf(m.artista) % CORES.length];
+const sabe = new Set(window.APRENDIDAS || []);
+const app = (acao, o = {}) => window.webkit?.messageHandlers?.app?.postMessage({ acao, ...o });
+let atual = null, tocando = false, dur = 0, vol = 0, vel = 1, tAviso;
+
+function el(tag, props = {}, ...filhos) { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e }
+function aviso(t) { $('aviso').textContent = t; clearTimeout(tAviso); tAviso = setTimeout(() => $('aviso').textContent = '', 4000) }
+const bola = m => { const b = el('i', { className:'bola' }); b.style.background = cor(m); return b };
+
+/* ---------- painel ---------- */
+function inicio() {
+  if (atual) app('parar'); if (ligada) app('desligar'); atual = null; if ($('presente').hidden) Som.musica(true);
+  const p = $('painel'); p.replaceChildren(
+    el('h1', { textContent: DADOS.para ? `feliz natal, ${DADOS.para}!` : 'Feliz Natal!' }));
+  p.append(el('p', { className:'fraco', style:'margin-top:8px', textContent:'Cada bolinha da árvore é uma música para você tocar. Quando aprender uma, marque e ela acende.' }),
+    el('p', { style:'margin-top:8px', textContent:`${sabe.size} de ${M.length} acesas` }),
+    el('div', { className:'linha', style:'margin-top:14px' },
+      el('button', { className:'botao', textContent:'Como começar', onclick:() => tutorial(0) }),
+      el('button', { className:'botao sec', textContent:'Reabrir o presente', onclick:presente })));
+  p.append(el('div', { id:'espia' })); espiar(-1);
+  p.scrollTop = 0;
+}
+function espiar(i) {
+  const e = $('espia'); if (!e) return; const m = M[i];
+  e.replaceChildren(...(m ? [el('h1', { textContent:m.musica }), el('p', { className:'linha', style:'gap:0' }, bola(m), m.artista), el('p', { className:'fraco', textContent:m.afinacao.split(':')[0] + (sabe.has(m.id) ? ' · ★ você já sabe' : '') })]
+    : [el('p', { className:'fraco', textContent:'Passe o mouse pela árvore e clique numa bolinha. Cada cor é um artista.' })]));
+}
+function abrir(m) {
+  if (atual && atual !== m) app('parar');
+  atual = m; tocando = false; dur = 0; vol = 0; vel = 1; laco = null; agora = 0; Som.musica(false); Som.fx('clica');
+  if (ligada) app('guitarra', { id:m.id, cadeia:m.cadeia });
+  const p = $('painel'), notas = m.afinacao.match(/: ([^(]+)/)[1].trim().split(' ');
+  const [nomeAf, resto] = [m.afinacao.split(':')[0], (m.afinacao.match(/\((.+)\)/) || [])[1]];
+  const cordas = el('div', { className:'linha cordas' });
+  alvos = hz(notas); alvos.forEach((f, i) => cordas.append(el('button', { textContent:notas[i].replace('b','♭').replace('#','♯'), title:`Ouvir a ${6 - i}ª corda`, onclick:() => corda(f) })));
+  const seek = el('input', { type:'range', min:0, max:1, step:.001, value:0, id:'pos', oninput:e => app('ajustar', { pos:+e.target.value }) });
+  const desl = (nome, v, min, max, step, fmt, fn) => { const o = el('span', { textContent:fmt(v) });
+    return el('label', {}, nome, el('input', { type:'range', min, max, step, value:v, oninput:e => { o.textContent = fmt(+e.target.value); fn(+e.target.value) } }), o) };
+  const pct = v => Math.round(v * 100) + '%';
+  p.replaceChildren(
+    el('button', { className:'fraco', textContent:'◀ Voltar para a árvore', onclick:inicio }),
+    el('h1', { textContent:m.musica, style:'margin-top:12px' }),
+    el('p', { className:'linha', style:'gap:0' }, bola(m), m.artista),
+    el('div', { className:'linha', style:'margin-top:16px' },
+      el('button', { className:'botao', textContent:'Abrir no GarageBand', onclick:() => { app('projeto', { id:m.id }); aviso('Abrindo o GarageBand…') } }),
+      el('button', { className:'botao sec', id:'sei', onclick:() => aprender(m) })),
+    el('h2', { textContent:'Sua guitarra' }),
+    el('div', { className:'linha' },
+      el('button', { className:'botao sec', id:'ligar', onclick:() => { if (ligada) return app('desligar'); $('ligar').textContent = 'Preparando…'; app('guitarra', { id:m.id, cadeia:m.cadeia }) } }),
+      el('span', { id:'qual', className:'fraco' })),
+    el('div', { className:'medidor', title:'Força do sinal' }, el('i', { id:'sinal' })),
+    desl('Volume', db, -20, 12, 1, v => (v > 0 ? '+' : '') + v + ' dB', v => { db = v; app('volume', { db:v }) }),
+    el('p', { className:'fraco', style:'font-size:12px;margin-top:6px', textContent:'Conecte a interface e use fone. O timbre desta música entra sozinho, sem GarageBand.' }),
+    el('h2', { textContent:'Tocar junto' }),
+    el('div', { className:'linha' },
+      el('button', { className:'botao sec', id:'play', textContent:'▶ Tocar', onclick:() => tocando ? app('pausar') : app('tocar', { id:m.id, guitarra:vol, velocidade:vel }) }),
+      el('span', { id:'tempo', className:'fraco', textContent:'0:00' }),
+      el('button', { className:'fraco', textContent:'ver arquivos', style:'text-decoration:underline', onclick:() => app('mostrar', { id:m.id }) })),
+    el('label', {}, 'Posição', seek, ''),
+    desl('Guitarra', 0, 0, 1, .05, pct, v => { vol = v; app('ajustar', { guitarra:v }) }),
+    desl('Velocidade', 1, .5, 1, .05, pct, v => { vel = v; app('ajustar', { velocidade:v }) }),
+    el('div', { className:'linha', style:'margin-top:10px' },
+      el('button', { className:'botao sec', id:'laco', onclick:marcar }),
+      el('button', { className:'botao sec', textContent:'Procurar a tab', title:'Abre o Songsterr no navegador', onclick:() => app('tab', { busca:`${m.artista} ${m.musica}` }) })),
+    el('p', { className:'fraco', style:'font-size:12px;margin-top:6px', textContent:'Guitarra em 0% é para você tocar em cima. Suba para ouvir como é.' }),
+    el('h2', { textContent:'Afinação' }),
+    el('p', { className:'linha', style:'margin-bottom:10px' }, nomeAf, m.confirmada ? '' : el('span', { className:'tag', textContent:'confira com a música' })),
+    cordas,
+    el('div', { id:'agulha', title:'Afinador' }, el('i')),
+    el('p', { id:'nota', style:'margin-top:4px', textContent:'Ligue a guitarra para usar o afinador.' }),
+    el('p', { className:'fraco', style:'font-size:12px;margin-top:8px', textContent:`Clique para ouvir cada corda, da mais grossa para a mais fina.${resto ? ' ' + resto[0].toUpperCase() + resto.slice(1) + '.' : ''}` }),
+    el('h2', { textContent:'Timbre (carregue no NeuralAmpModeler)' }));
+  for (const t of m.timbres) {
+    const [nome, c] = { 1:['Pedal','#ff8c42'], 2:['Amp','#e63946'], 3:['Caixa (IR)','#4cc9f0'] }[t.tipo];
+    const b = el('button', { className:'timbre', title:'Mostrar no Finder', onclick:() => app('mostrar', { arquivo:t.arquivo }) },
+      el('b', { textContent:nome }), el('span', { textContent:t.arquivo.split('/').pop().replace(/\.(nam|wav)$/, '') }));
+    b.style.borderColor = c; p.append(b);
+  }
+  for (const n of m.notas) p.append(el('p', { className:'fraco', textContent:n }));
+  p.append(el('h2', { textContent:'Dica' }), el('p', { textContent:m.dica }));
+  rotulo(m); rotLaco(); guitarraLigada(ligada, qual); p.scrollTop = 0;
+}
+function rotulo(m) { $('sei').textContent = sabe.has(m.id) ? '★ Já sei tocar' : '☆ Já sei tocar' }
+function aprender(m) { if (!tocando && !ligada) Som.fx(sabe.has(m.id) ? 'apaga' : 'acende'); if (!sabe.has(m.id)) comemora(M.indexOf(m)); sabe.has(m.id) ? sabe.delete(m.id) : sabe.add(m.id); app('aprendidas', { lista:[...sabe] }); rotulo(m) }
+let ligada = false, qual = '', db = 0, laco = null, agora = 0, alvos = [], sumiu = 0;
+function guitarraLigada(on, nome) {
+  ligada = on; qual = nome; if (!$('ligar')) return;
+  $('ligar').textContent = on ? 'Desligar guitarra' : 'Ligar guitarra'; $('qual').textContent = on ? nome : '';
+  $('nota').textContent = on ? 'Toque uma corda solta.' : 'Ligue a guitarra para usar o afinador.';
+  if (!on) { $('sinal').style.width = 0; $('agulha').firstChild.style.visibility = 'hidden'; document.querySelectorAll('.cordas .on').forEach(b => b.classList.remove('on')) }
+}
+function ouvindo(f, nivel) {
+  if (!$('sinal') || !ligada) return;
+  $('sinal').style.width = nivel * 100 + '%'; $('sinal').style.background = nivel > .95 ? '#e63946' : '#3ddc84';
+  const ag = $('agulha').firstChild; if (!f) { if (++sumiu > 12) ag.style.visibility = 'hidden'; return } sumiu = 0;
+  const c = alvos.map(a => 1200 * Math.log2(f / a)), i = c.reduce((m, v, k) => Math.abs(v) < Math.abs(c[m]) ? k : m, 0), v = c[i];
+  document.querySelectorAll('.cordas button').forEach((b, k) => b.classList.toggle('on', k === i));
+  ag.style.visibility = 'visible'; ag.style.left = 50 + Math.max(-48, Math.min(48, v)) + '%';
+  $('nota').textContent = Math.abs(v) <= 5 ? 'Afinada!' : v < 0 ? 'Está grave: aperte a corda.' : 'Está aguda: solte a corda.';
+}
+function rotLaco() { $('laco').textContent = !laco ? 'Repetir: marcar início' : laco[1] == null ? 'Repetir: marcar fim' : 'Parar de repetir' }
+function marcar() {
+  if (!dur) return aviso('Aperte Tocar primeiro.');
+  if (!laco) laco = [agora, null]; else if (laco[1] == null) { if (agora - laco[0] < 1) return aviso('Deixe tocar mais um pouco antes de marcar o fim.'); laco[1] = agora; app('ajustar', { pos:laco[0] / dur }) } else laco = null;
+  rotLaco();
+}
+function andamento(t, d, on) {
+  tocando = on; dur = d; agora = t; if (on && laco && laco[1] != null && t >= laco[1]) app('ajustar', { pos:laco[0] / d });
+ if (!$('play')) return;
+  const f = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  $('play').textContent = on ? '❚❚ Pausar' : '▶ Tocar';
+  $('tempo').textContent = d ? `${f(t)} / ${f(d)}` : '0:00';
+  if (document.activeElement !== $('pos') || !on) $('pos').value = d ? t / d : 0; else $('pos').blur();
+}
+
+/* ---------- tutorial ---------- */
+const PASSOS = [
+  ['Ligue tudo', ['Conecte a interface no Mac com o cabo USB.', 'Ligue a guitarra na entrada 1. Se tiver um botão INST ou Hi-Z, aperte.', 'Ligue o fone na interface e comece com o volume baixo.']],
+  ['Ouça o seu som', ['Escolha uma música na árvore e clique em Ligar guitarra.', 'Na primeira vez o Mac pede para usar o microfone: permita. É a sua guitarra.', 'Toque forte e gire o ganho da interface até a barra subir bem, sem ficar vermelha.']],
+  ['Afine', ['Cada música mostra a afinação dela.', 'Toque uma corda solta por vez e gire a tarraxa até o ponteiro parar no verde.', 'Clique numa corda na tela para ouvir a nota certa.']],
+  ['Escute antes', ['Aperte Tocar e suba a Guitarra para 100% para ouvir a parte dela.', 'Clique em Procurar a tab para ver onde pôr os dedos.', 'Escolha um pedacinho só, como o riff do começo.']],
+  ['Toque devagar', ['Baixe a Velocidade para 50% ou 60%.', 'Marque o início e o fim do trecho para ele repetir sozinho.', 'Saiu limpo? Suba um pouco a velocidade e repita.']],
+  ['Agora é com você', ['Volte a Guitarra para 0% e toque com a banda.', 'Aprendeu? Clique em Já sei tocar e a bolinha acende.', 'Quer gravar? Abrir no GarageBand leva você ao projeto da música.']],
+];
+function tutorial(i) {
+  Som.fx('clica');
+  const [t, itens] = PASSOS[i], ol = el('ol'); itens.forEach(x => ol.append(el('li', { textContent:x })));
+  const b = el('canvas', { id:'boneco', width:72, height:40 }), k = b.getContext('2d'), r = (c, ...a) => R(c, ...a, k); let n = 0, vivo = false;
+  const COISAS = [
+    q => { const d = Math.max(0, 10 - q % 30); r('#d42f4c', 58, 18, 12, 14); r('#15151d', 58, 23, 3, 4); r('#d9dfee', 53 - d, 24, 5, 2); r('#15151d', 45 - d, 23, 8, 4); r('#15151d', 36, 24, 9 - d, 2); r(d ? '#6d1226' : '#3ddc84', 65, 21, 2, 2) },   // plugue
+    q => { for (let i = 0; i < 6; i++) { const h = 4 + Math.round(Math.abs(Math.sin(q / 4 + i * 1.3)) * 20); r(h > 20 ? '#f9c74f' : '#3ddc84', 41 + i * 5, 34 - h, 3, h) } },                       // volume
+    q => { r('#120d20', 40, 16, 30, 16); r('#2a7a48', 52, 16, 6, 16); r('#f9c74f', 54 + Math.round(Math.sin(q / 7) * 12 * Math.max(0, 1 - (q % 70) / 50)), 16, 2, 16) },                          // afinador
+    q => { for (let i = 0; i < 3; i++) SPR(NOTA, 42 + i * 9, 24 - (q + i * 12) % 26 + 4, ['#ff9eb5', '#f9c74f', '#cdb4fe'][i], k) },                                                             // escutar
+    q => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; r((i - (q >> 1) % 12 + 12) % 12 > 8 ? '#f9c74f' : '#6550a0', 54 + Math.cos(a) * 11, 21 + Math.sin(a) * 11, 3, 3) } },       // repetir
+    q => { const c = q % 12 < 6 ? '#fff3b0' : '#f9c74f'; [[0,2],[2,4],[4,6],[6,22],[8,18],[10,12],[12,14],[14,16],[16,6]].forEach(([y, w]) => r(c, 55 - w / 2, 12 + y, w, 2)); r('#231842', 53, 28, 4, 2) },   // estrela
+  ];
+  const anima = () => { if (vivo && !b.isConnected) return clearInterval(rel); vivo = b.isConnected; k.clearRect(0, 0, 72, 40); labubu(k, 2, 6 + (n % 12 < 6 ? -1 : 0), { gorro:true, pisca:n % 50 < 3, aceno: n % 60 < 30 ? (n >> 2) % 2 : -1 }); COISAS[i](n); n++ }, rel = setInterval(anima, 70); anima();
+  $('painel').replaceChildren(el('button', { className:'fraco', textContent:'◀ Voltar para a árvore', onclick:inicio }), b,
+    el('div', { className:'fala' }, el('p', { className:'fraco', textContent:`Passo ${i + 1} de ${PASSOS.length}` }), el('h1', { textContent:t }), ol),
+    el('div', { className:'linha', style:'margin-top:16px' },
+      i ? el('button', { className:'botao sec', textContent:'Voltar', onclick:() => tutorial(i - 1) }) : '',
+      el('button', { className:'botao', textContent: i < PASSOS.length - 1 ? 'Próximo' : 'Escolher uma música', onclick:() => i < PASSOS.length - 1 ? tutorial(i + 1) : inicio() })));
+  $('painel').scrollTop = 0;
+}
+
+/* ---------- abertura ---------- */
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; let surgem = 99;
+function presente() {
+  const P = $('presente'), c = el('canvas', { width:160, height:100 }), k = c.getContext('2d'), r = (cor, ...a) => R(cor, ...a, k); let n = 0, abriu = -1, fim = false;
+  Som.musica(false); P.hidden = false; P.replaceChildren(c, el('div', { id:'abra', textContent:'Clique para abrir' })); const fa = [];
+  const passo = () => {
+    if (abriu < 0 && n % 34 === 0 && !document.hidden) Som.fx('treme');
+    r('#120d20', 0, 0, 160, 100); for (let i = 0; i < 60; i++) if (rnd(i + (n >> 3)) > .25) r('#5c659f', rnd(i) * 160, rnd(i + 50) * 100, 1, 1);
+    const s = abriu < 0 && n % 34 < 10 ? (n % 2 ? 1 : -1) : 0, x = 58 + s, y = 44, a = abriu < 0 ? 0 : n - abriu, sobe = a * 5;
+    if (a > 2) for (let i = 0; i < 9; i++) { k.globalAlpha = .25; r('#ffe98a', 80 - 20 - i * 2, y - i * 5, 40 + i * 4, 5); k.globalAlpha = 1 }
+    r('#0a0712', x, y, 44, 34); r('#2a1f45', x, y, 40, 32); r('#c42b48', x + 18, y, 8, 34); r('#8a1830', x + 24, y, 2, 34);
+    const ty = y - 8 - sobe; r('#0a0712', x - 3, ty, 50, 9); r('#3a2c5c', x - 3, ty, 48, 7); r('#c42b48', x + 18, ty, 8, 9);
+    r('#c42b48', x + 9, ty - 8, 11, 8); r('#6d1226', x + 12, ty - 5, 5, 3); r('#c42b48', x + 24, ty - 8, 11, 8); r('#6d1226', x + 27, ty - 5, 5, 3); r('#8a1830', x + 19, ty - 5, 6, 5);
+    if (abriu >= 0 && a < 12) for (let i = 0; i < 6; i++) fa.push([80, 42, Math.random() * 6 - 3, -Math.random() * 4 - 1, CORES[i * a % CORES.length]]);
+    if (a > 1) for (let i = 0; i < 7; i++) morcego(75 + (i - 3) * a * 1.1, 38 - a * (1.1 + rnd(i) * 1.2) + Math.sin(a / 2 + i) * 3, (n + i) % 6 < 3, k, '#8b6fc4');
+    for (const f of fa) { f[0] += f[2]; f[1] += f[3]; f[3] += .16; r(f[4], f[0], f[1], 2, 2) } n++;
+    if (a > 26 && !fim) { fim = true; clearInterval(t); carta(P) }
+  };
+  const t = setInterval(passo, 60); passo();
+  c.onclick = $('abra').onclick = () => { if (abriu < 0) { Som.fx('abre'); setTimeout(() => Som.musica(true), 1200); abriu = n; $('abra').remove() } };
+}
+function carta(P) {
+  const corpo = el('p'), de = el('p', { className:'de' }), b = el('button', { className:'botao', textContent:'Ver a minha árvore', style:'visibility:hidden' }), txt = DADOS.recado; let i = 0;
+  const par = el('canvas', { width:58, height:44, id:'par' }), pk = par.getContext('2d'); let n = 0;
+  const anima = () => { if (!par.isConnected && n) return clearInterval(pt); pk.clearRect(0, 0, 58, 44); casal(1, 10, n++, pk) }, pt = setInterval(anima, 80); anima();
+  const caixa = el('div', { id:'carta' }, par, el('h1', { textContent: DADOS.para ? `feliz natal, ${DADOS.para}!` : 'Feliz Natal!' }), corpo, de, b); P.append(caixa);
+  const tudo = () => { clearInterval(t); corpo.textContent = txt; de.textContent = DADOS.de; b.style.visibility = 'visible' };
+  const t = setInterval(() => { corpo.textContent = txt.slice(0, ++i); if (i % 3 === 0 && txt[i] > ' ') Som.fx('letra'); if (i >= txt.length) tudo() }, 32);
+  if (calmo) tudo(); caixa.onclick = tudo;
+  b.onclick = e => { e.stopPropagation(); P.hidden = true; P.replaceChildren(); app('abriu'); inicio(); surgem = calmo ? 99 : 0 };
+}
+
+/* ---------- som das cordas ---------- */
+const SEMI = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }; let ac;
+function hz(notas) { // cada corda fica logo acima da anterior, a partir da região da 6ª corda
+  let ant = 34; return notas.map(n => { let s = SEMI[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0);
+    while (s <= ant) s += 12; ant = s; return 440 * 2 ** ((s - 69) / 12) });
+}
+function corda(f) { // Karplus-Strong
+  ac ??= new AudioContext(); ac.resume(); const sr = ac.sampleRate, buf = ac.createBuffer(1, sr * 3, sr), d = buf.getChannelData(0);
+  const N = sr / f - .5, n = Math.floor(N), fr = N - n; for (let i = 0; i <= n + 1; i++) d[i] = Math.random() * 1.2 - .6;
+  for (let i = n + 2; i < d.length; i++) { const a = d[i-n] * (1-fr) + d[i-n-1] * fr, b = d[i-n-1] * (1-fr) + (d[i-n-2] || 0) * fr; d[i] = .4985 * (a + b) }
+  const s = ac.createBufferSource(); s.buffer = buf; s.connect(ac.destination); s.start();
+}
+
+/* ---------- cena ---------- */
+const cv = $('c'), g = cv.getContext('2d'), W = 200, H = 190, CX = 100;
+const R = (c, x, y, w = 1, h = 1, k = g) => { k.fillStyle = c; k.fillRect(Math.round(x), Math.round(y), w, h) };
+const rnd = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s) };
+const CAMADAS = [[30,72,2,30],[58,110,12,46],[95,152,22,64]];
+const POS = []; [[48,2,14],[60,3,22],[76,4,24],[90,5,33],[106,5,43],[122,6,42],[140,7,55]].forEach(([y,n,h]) => {
+  for (let i = 0; i < n; i++) POS.push([Math.round(CX + (i / (n-1) * 2 - 1) * (h - 6)), y + (i % 2) * 2]) });
+const fundo = Object.assign(document.createElement('canvas'), { width:W, height:H });
+const semCordas = Object.assign(document.createElement('canvas'), { width:9, height:60 });
+(function pintar() {
+  const k = fundo.getContext('2d'), r = (c, x, y, w, h) => R(c, x, y, w, h, k);
+  ['#1a1232','#231842','#2e2054','#3b2a68','#4a367c'].forEach((c, i) => r(c, 0, i * 34, W, 40));
+  for (let y = -13; y <= 13; y++) { const h = Math.round(Math.sqrt(13.5 ** 2 - y * y)); r('#efe6d2', 168 - h, 42 + y, h * 2, 1) }   // lua
+  [[160,36,5,4],[172,45,6,5],[164,49,3,2],[173,33,3,3]].forEach(a => r('#d8cbb6', ...a));
+  for (let x = 0; x < W; x++) { const h = 14 + Math.round(5 * Math.sin(x / 17) + 3 * Math.sin(x / 7)); r('#2a1d4b', x, 160 - h, 1, h) }  // morros
+  for (let x = 0; x < W; x++) { const y = 158 + Math.round(2 * Math.sin(x / 21)); r('#eef2fb', x, y, 1, H - y); if (rnd(x) > .6) r('#c9d3ee', x, y + 6 + rnd(x + 9) * 22, 2, 1) }
+  r('#c9d3ee', 48, 166, 104, 4); r('#5b3419', 94, 150, 12, 17); r('#7a4a26', 95, 150, 4, 17);               // tronco
+  for (const [a, b, h0, h1] of CAMADAS) for (let y = a; y < b; y++) {
+    const h = Math.round(h0 + (y - a) / (b - a) * (h1 - h0)) + (y % 4 < 2 ? 1 : -1);
+    for (let x = -h; x <= h; x++) { const q = rnd(x * 7 + y * 131), t = x / h + q * .5;
+      r(y > b - 3 && q > .45 ? '#dfe8f8' : t < -.15 ? '#35865a' : t < .6 ? '#226647' : '#174a38', CX + x, y, 1, 1) } }
+  // guitarra
+  const x = 24; r('#2a1a10', x - 3, 82, 6, 10); r('#d9dfee', x - 5, 84, 2, 1); r('#d9dfee', x - 5, 87, 2, 1); r('#d9dfee', x - 5, 90, 2, 1);
+  r('#8a5a33', x - 2, 92, 4, 46); for (let y = 96; y < 134; y += 5) r('#d8c9a0', x - 2, y, 4, 1);
+  for (let i = 0; i < 40; i++) { const w = 4 + Math.round(i * .36), v = i > 20 ? Math.round((i - 20) * .55) : 0; // corpo em V
+    r('#0d0a16', x - w - 1, 129 + i, w - v + 1, 1); r('#0d0a16', x + v, 129 + i, w - v + 2, 1); r('#33284f', x - w, 129 + i, 2, 1); r('#a3213a', x + w - 1, 129 + i, 1, 1) }
+  r('#8a5a33', x - 2, 129, 4, 5); r('#f1ead6', x - 4, 136, 8, 3); r('#f1ead6', x - 4, 142, 8, 3); r('#d9dfee', x - 4, 147, 8, 2);
+  semCordas.getContext('2d').drawImage(fundo, 20, 88, 9, 60, 0, 0, 9, 60);   // braço limpo, para animar as cordas
+  r('#d9dfee', x - 1, 88, 1, 60); r('#d9dfee', x + 1, 88, 1, 60);
+  // amp
+  r('#15151d', 158, 128, 36, 42); r('#2a2a36', 159, 129, 34, 40); r('#a3213a', 161, 131, 30, 7); [164,169,174,179].forEach(a => r('#15151d', a, 133, 3, 3)); r('#f9c74f', 187, 133, 2, 3);
+  for (let y = 141; y < 167; y++) for (let a = 161; a < 191; a++) r((a + y) % 2 ? '#4a3d66' : '#392e52', a, y, 1, 1); [[172,149,8,6],[173,148,6,8],[174,156,4,2]].forEach(a => r('#f3eefb', ...a)); r('#15151d', 173, 151, 2, 2); r('#15151d', 177, 151, 2, 2); r('#15151d', 175, 154, 2, 1);
+  // presentes e interface de áudio
+  const cx = (a, y, w, h, c, f) => { r(c, a, y, w, h); r(f, a + w / 2 - 1, y, 3, h); r(f, a + w / 2 - 4, y - 2, 4, 2); r(f, a + w / 2 + 1, y - 2, 4, 2) };
+  cx(46, 160, 20, 14, '#1a1329', '#c42b48'); cx(60, 165, 14, 11, '#6d3fa0', '#f9c74f');
+  r('#7a1420', 114, 164, 34, 12); r('#d8343f', 115, 165, 32, 10); [118,127].forEach(a => { r('#15151d', a, 168, 5, 5); r('#8c93a8', a + 2, 170, 1, 1) }); r('#f1faee', 136, 167, 6, 6); r('#4a4f63', 138, 167, 2, 3); r('#3ddc84', 144, 167, 1, 1);
+  k.strokeStyle = '#15151d'; for (let a = 0; a < 34; a++) r('#15151d', 148 + a * .32, 172 + Math.round(3 * Math.sin(a / 11)), 1, 1);
+  // letreiro: texto comum sem suavização vira pixel
+  const t = document.createElement('canvas'); t.width = W; t.height = 24; const q = t.getContext('2d');
+  q.font = 'bold 17px Menlo,monospace'; q.textAlign = 'center'; q.fillText('FELIZ NATAL', CX, 17);
+  const px = q.getImageData(0, 0, W, 24).data;
+  for (const [c, o] of [['#a3213a', 1], ['#f3eefb', 0]]) for (let y = 0; y < 24; y++) for (let a = 0; a < W; a++) if (px[(y * W + a) * 4 + 3] > 120) r(c, a + o, y + o, 1, 1);
+})();
+const SPR = (linhas, x, y, c, k = g) => linhas.forEach((l, j) => [...l].forEach((p, i) => p === 'X' && R(c, x + i, y + j, 1, 1, k)));
+const MORCEGO = [['X.........X','XX..X.X..XX','XXXXXXXXXXX','.XXXXXXXXX.','...XXXXX...','.....X.....'], ['...........','....X.X....','..XXXXXXX..','.XXXXXXXXX.','XXX.XXX.XXX','X....X....X']];
+function morcego(x, y, bate, k = g, c = '#0d0a16') { SPR(MORCEGO[bate ? 1 : 0], x, y, c, k); R('#ff6b81', x + 4, y + 2, 1, 1, k); R('#ff6b81', x + 6, y + 2, 1, 1, k) }
+const GATO = ['X......X...','XX....XX...','XXXXXXXX...','XXXXXXXX...','XXXXXXXX...','.XXXXXX....','.XXXXXXX...','.XXXXXXXX..','.XXXXXXXXX.','.XXXXXXXXX.','.XX.XXXXXX.'];
+const CORACAO = ['.XX.XX.','XXXXXXX','.XXXXX.','..XXX..','...X...'];
+const DURA = { beijo:40, pum:58, mordida:70, metal:52, dueto:122, fone:104 };
+const LIN = (c, x0, y0, x1, y1, w, k) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) R(c, x0 + (x1 - x0) * i / n - (w >> 1), y0 + (y1 - y0) * i / n - (w >> 1), w, w, k) };
+function flyingV(k, x, y, n) { // a guitarra dela, no colo
+  for (const [c, w] of [['#17102a', 5], ['#f1ead6', 3]]) { LIN(c, x + 13, y + 24, x + 2, y + 23, w, k); LIN(c, x + 13, y + 24, x + 6, y + 31, w, k) }
+  LIN('#5b3419', x + 13, y + 24, x + 28, y + 15, 2, k); R('#17102a', x + 27, y + 12, 4, 3, k); R('#d42f4c', x + 10, y + 23, 2, 3, k);
+  const m = n % 12 < 6 ? 0 : 4; R('#bfacd1', x + 18 + m, y + 20 - m / 2, 3, 3, k); R('#bfacd1', x + 7, y + 22 + n % 4, 3, 3, k);   // patinhas
+}
+function bateria(k, x, y, n) {
+  const bate = n % 6 < 3;
+  for (const [a, b, d] of [[-5, 14, bate], [23, 13, !bate]]) { R('#8c93a8', x + a + 4, y + b, 1, 32 - b, k); R('#f9c74f', x + a, y + b + (d ? 1 : 0), 4, 1, k); R('#f9c74f', x + a + 4, y + b, 5, 1, k) }   // pratos
+  for (const a of [-3, 21]) { R('#d8343f', x + a, y + 24, 8, 5, k); R('#f1faee', x + a, y + 23, 8, 1, k); R('#7a1420', x + a, y + 28, 8, 1, k) }
+  [[-6, 5], [-5, 8], [-4, 10], [-3, 11], [-2, 12], [-1, 12], [0, 12], [1, 12], [2, 11], [3, 10], [4, 8], [5, 5]].forEach(([d, w]) => { R('#7a1420', x + 13 - (w >> 1) - 1, y + 26 + d, w + 2, 1, k); if (Math.abs(d) < 6) R('#f1faee', x + 13 - (w >> 1), y + 26 + d, w, 1, k) });
+  SPR(CORACAO, x + 10, y + 24 - (n % 6 < 2 ? 1 : 0), '#ff5d7a', k);
+  for (const [a, cima, l] of [[2, bate, -1], [21, !bate, 1]]) { const h = cima ? 15 : 20; R('#dcb88f', x + a, y + h + 2, 3, 22 - h, k); R('#f4c2a2', x + a, y + h, 3, 3, k); LIN('#c98d4b', x + a + 1, y + h, x + a + 1 + l * 5, y + h + (cima ? -6 : 2), 1, k) }   // baquetas
+}
+function fonezinho(k, x, y, ax, ay, bx, by) { // um fone para os dois
+  const F = '#17102a', a = [x + 20 + ax, y + 7 + ay], b = [x + 33 + bx, y + 7 + by], m = [x + 26 + (ax + bx) / 2, y + 21];
+  for (const [c, d] of [[a, -1], [b, 1]]) { LIN(F, c[0], c[1], m[0] + d, m[1] - 5, 1, k); LIN(F, m[0] + d, m[1] - 5, m[0], m[1], 1, k); R('#fff', c[0] - 1, c[1] - 2, 3, 3, k); R('#d42f4c', c[0], c[1] - 1, 1, 1, k) }
+  LIN(F, m[0], m[1], m[0], y + 25, 1, k); R(F, m[0] - 5, y + 24, 11, 7, k); R('#ff70a6', m[0] - 4, y + 25, 9, 5, k); R('#fff', m[0] - 2, y + 26, 5, 2, k);   // walkman
+}
+function casal(x, y, t, k = g, pulo = 0) { // ela, ele e um coração que pulsa
+  const salto = n => pulo ? -Math.abs(Math.round(Math.sin(pulo * .45 + n) * 6)) : (t + n * 6) % 12 < 6 ? -1 : 0;
+  const ela = { pisca:t % 46 < 3 }, ele = { pisca:(t + 20) % 58 < 3, aceno: pulo || t % 150 > 110 ? (t >> 2) % 2 : -1 };
+  let ax = 0, ay = salto(0), bx = 0, by = salto(1), coracao = true; const A = k === g ? ato : null, n = A ? ++A.t : 0, vai = (ini, fim, max) => Math.max(0, Math.min(max, n - ini, fim - n));
+  if (A) { ay = by = 0; ele.aceno = -1; ele.pisca = ela.pisca = false }
+  if (A?.nome === 'beijo') { ax = vai(0, 36, 5); bx = -ax; ela.pisca = ele.pisca = n > 5 && n < 32; coracao = n < 5; if (n === 6) Som.fx('beijo') }
+  if (A?.nome === 'pum') { if (n === 3) Som.fx('pum'); ele.lingua = n > 2 && n < 22 ? 1 + n % 3 : 0; bx = n < 22 ? -(n % 2) : 0; ela.brava = n > 10; ax = n > 10 && n < 46 ? (n % 4 < 2 ? -1 : 0) : 0; coracao = false;
+    if (n === 28) Som.fx('hunf'); if (n === 38) Som.fx('ri'); if (n > 36) { ele.pisca = true; by = n % 4 < 2 ? -2 : 0 } }
+  if (A?.nome === 'mordida') { ax = vai(0, 30, 9); ay = -vai(2, 28, 3); ela.pisca = n > 10 && n < 24; if (n === 11) Som.fx('nhac'); if (n > 11 && n < 24) bx = n % 2; ele.vampiro = n > 24; if (n > 30) { by = -Math.abs(Math.round(Math.sin(n / 3) * 3)); ele.aceno = (n >> 2) % 2 } }
+  if (A?.nome === 'metal') { if (n === 1) Som.fx('riff'); ay = n % 5 < 2 ? 3 : -1; by = (n + 2) % 5 < 2 ? 3 : -1; ela.pisca = ele.pisca = n % 5 < 2; ele.aceno = (n >> 2) % 2; coracao = false }
+  const solta = tocando || ligada;   // com a música dela tocando, eles só acompanham
+  if (A?.nome === 'dueto') { if (n === 1 && !solta) Som.fx('dueto'); const fim = n > 103; ax = -Math.min(9, n * 2); bx = Math.min(8, n * 2); if (n > 110) { ax = -Math.max(0, 121 - n); bx = -ax }
+    ay = fim ? (n % 8 < 4 ? -2 : 0) : n % 6 < 3 ? 2 : -1; by = fim ? ay : n % 6 < 3 ? 0 : 1; ela.pisca = !fim && n % 24 < 12; ele.pisca = fim; coracao = fim }
+  const juntos = A?.nome === 'fone' || (!A && k === g && tocando && !pulo);
+  if (juntos) { if (A && n === 1 && !solta) Som.fx('fone'); const v = Math.round(Math.sin(t / 7) * 2); ax = 2 + v; bx = -3 + v; ay = by = Math.abs(v) > 1 ? 1 : 0; ela.pisca = t % 90 > 20; ele.pisca = t % 90 > 26; ele.aceno = -1 }
+  if (A?.nome === 'mordida' && n < 30) { labubu(k, x + 26 + bx, y + by, ele); ratinha(k, x + ax, y + ay, ela) } else { ratinha(k, x + ax, y + ay, ela); labubu(k, x + 26 + bx, y + by, ele) }
+  if (A?.nome === 'dueto' && n > 3 && n < 112) { bateria(k, x + 26 + bx, y, n); flyingV(k, x + ax, y + ay, n) }
+  if (juntos) fonezinho(k, x, y, ax, ay, bx, by);
+  if (coracao) SPR(CORACAO, x + 23, y - 7 - (t % 12 < 6 ? 1 : 0), '#ff5d7a', k);
+  if (A?.nome === 'beijo' && n > 6) for (let i = 0; i < 6; i++) { const u = n - 6 - i * 3; if (u > 0 && u < 26) SPR(CORACAO, x + 23 + Math.round(Math.sin(i * 2.4) * u * .8), y + 6 - u, ['#ff5d7a', '#ff9eb5', '#c42b48'][i % 3], k) }
+  if (A?.nome === 'pum') { if (n > 2 && n < 30) for (let i = 0; i < 9; i++) { const u = n - 3 - i * 2; if (u >= 0 && u < 10) R(['#a9dcff', '#ffffff', '#cdeaff'][i % 3], x + 36 - Math.round(u * (1.6 + i % 3 * .5)), y + 20 + Math.round(u * u * .12 - u * (i % 4) * .35), i % 3 ? 1 : 2, i % 3 ? 1 : 2, k) }   // cuspe
+    if (n > 16) for (const l of [0, 1]) { const u = (n + l * 4) % 9; R('#cfc3ee', x + (l ? 20 : 4) + (l ? u >> 2 : -(u >> 2)), y + 4 - u, 3, 2, k) }       // fumacinha de raiva
+    if (n > 20) { R('#d42f4c', x + 19, y + 7, 3, 1, k); R('#d42f4c', x + 19, y + 9, 3, 1, k); R('#d42f4c', x + 20, y + 6, 1, 5, k) } }
+  if (A?.nome === 'mordida' && n > 22 && n < 34) for (let i = 0; i < 3; i++) morcego(x + 34 + (i - 1) * (n - 20) * 1.4, y - (n - 22) * 2 + i * 3, (n + i) % 4 < 2, k);
+  if (A?.nome === 'metal' || (A?.nome === 'dueto' && n < 104) || A?.nome === 'fone') for (let i = 0; i < 4; i++) { const u = (n + i * 7) % 28; SPR(NOTA, x + 2 + i * 15 + Math.round(Math.sin(u / 4) * 2), y - u, ['#ff5d7a', '#f9c74f', '#cdb4fe', '#fff'][i], k) }
+  if (A && n >= DURA[A.nome]) ato = null;
+}
+/* tudo na mesma grade: cada pixel da arte vira um número inteiro de pixels da tela */
+function ajustar() { const d = devicePixelRatio || 1, e = Math.max(1, Math.floor(Math.min(innerWidth * .56 / W, innerHeight / H) * d) / d); document.body.style.gridTemplateColumns = W * e + 'px minmax(0,1fr)'; cv.style.width = W * e + 'px'; cv.style.height = H * e + 'px'; document.documentElement.style.setProperty('--px', e) }
+addEventListener('resize', ajustar);
+const NOTA = ['..X.','..XX','..X.','XXX.','XXX.']; let festa = 0; const confete = [];
+function comemora(i) { festa = 40; const [x, y] = POS[i]; for (let n = 0; n < 34; n++) confete.push([x, y, Math.random() * 5 - 2.5, -Math.random() * 3 - .5, CORES[n % CORES.length], 50]) }
+const neve = Array.from({ length:70 }, (_, i) => [rnd(i) * W, rnd(i + 99) * H, .25 + rnd(i + 7) * .55]);
+let foco = -1, q = 0, vibra = 0, carinho = 0, total = 0, ultimoRon = 0, antesG = null, ato = null, someAcoes = 0, antesM = null, ultimoStrum = 0;
+/* o gato desce do amp, derruba uma bolinha e brinca com ela até alguém pendurar de volta */
+const GATINHO = ['X..X..........','XXXXX.......X.','XXXXX........X','XXXXXXXXXXX..X','XXXXXXXXXXXXX.','.XXXXXXXXXXX..','...XXXXXXXXX..'], PATAS = [['...X.X...X.X..','...X.X...X.X..'], ['...XX.....XX..','..X..X...X..X.']];
+const CHAO = 174; let brinca = null, caida = null, proxima = 260;
+function brincar() {
+  if (brinca || caida || surgem < 40) return; const ops = [18, 23, 24, 30, 31].filter(i => i < M.length && M[i] !== atual && i !== foco); if (!ops.length) return;
+  brinca = { f:'desce', t:0, x:170, y:117, d:-1, i:ops[Math.floor(Math.random() * ops.length)], tapas:0 }; carinho = 0;
+}
+function devolve() { if (caida && !caida.volta) { caida.volta = 1; caida.x0 = caida.x; caida.y0 = caida.y; if (!tocando && !ligada) Som.fx('pendura') } }
+function brincadeira() {
+  const quieto = !tocando && !ligada, fx = n => quieto && Som.fx(n), b = caida, c = brinca;
+  if (!c && !b && !ato && !calmo && q >= proxima && $('presente').hidden && !document.hidden) brincar();
+  if (b) {
+    if (b.volta) { const u = ++b.volta / 14, [px, py] = POS[b.i]; b.x = b.x0 + (px - b.x0) * u; b.y = b.y0 + (py - b.y0) * u - Math.sin(u * Math.PI) * 14;
+      if (u >= 1) { for (let n = 0; n < 12; n++) confete.push([px, py, Math.random() * 3 - 1.5, -Math.random() * 2, '#ffe98a', 24]); caida = null } }
+    else { b.vy += .35; b.x += b.vx; b.y += b.vy; if (b.y > 180) { b.y = 180; b.vy = b.vy > 1.2 ? -b.vy * .45 : 0; b.vx *= .93 } if (b.x < 127 || b.x > 160) { b.x = Math.max(127, Math.min(160, b.x)); b.vx *= -.8 } }
+  }
+  if (!c) return; c.t++; const vai = f => { c.f = f; c.t = 0 };
+  if (c.f === 'desce') { const u = c.t / 12; c.x = 170 - 22 * u; c.y = 117 + (CHAO - 117) * u * u - Math.sin(u * Math.PI) * 8; if (u >= 1) vai('anda') }
+  else if (c.f === 'anda') { const dx = POS[c.i][0] - 4 - c.x; c.d = dx < 0 ? -1 : 1; c.x += Math.max(-1.6, Math.min(1.6, dx)); if (Math.abs(dx) < 1) vai('mira') }
+  else if (c.f === 'mira') { if (c.t > 14) vai('salta') }
+  else if (c.f === 'salta') { c.y = CHAO - Math.sin(c.t / 16 * Math.PI) * (CHAO - POS[c.i][1] - 2); if (c.t === 8) { caida = { i:c.i, x:POS[c.i][0], y:POS[c.i][1], vx:1, vy:-1, volta:0 }; fx('pata') } if (c.t >= 16) { c.y = CHAO; vai('caca') } }
+  else if (c.f === 'caca' && b && !b.volta) { const dx = b.x - 6 - c.x; if (Math.abs(dx) > 2) { c.d = Math.sign(dx); c.x += c.d * Math.min(1.8, Math.abs(dx)) }
+    if (Math.abs(dx) < 9 && b.y > 176 && Math.abs(b.vx) < .5 && c.t > 10) { c.t = 0; if (++c.tapas > 5) vai('senta'); else { b.vx = (b.x > 144 ? -1 : 1) * 2.6; b.vy = -2; fx('toque') } } }
+  else if (c.f === 'senta' && b && c.t > 500) devolve();                     // ninguém viu: ela volta sozinha
+  else if (c.f === 'volta') { const u = c.t / 14; c.x = c.x0 + (170 - c.x0) * u; c.y = CHAO + (117 - CHAO) * u - Math.sin(u * Math.PI) * 10; if (u >= 1) { brinca = null; proxima = q + 700 + Math.random() * 500 } }
+  if (!caida && (c.f === 'caca' || c.f === 'senta')) { fx('mia'); c.x0 = c.x; c.d = 1; vai('volta') }
+}
+function gatinho() {
+  const c = brinca, x = Math.round(c.x), y = Math.round(c.y);
+  if (c.f === 'senta') { SPR(GATO, x, y - 2, '#0d0a16'); if (q % 60 > 3) { R('#f9c74f', x + 2, y + 1); R('#f9c74f', x + 5, y + 1) } R('#c42b48', x + 1, y + 3, 6, 1); R('#0d0a16', x + 10, y + 6 + (q % 16 < 8 ? 0 : 1), 3, 2); return }
+  const v = l => c.d > 0 ? [...l].reverse().join('') : l, X = (a, w = 1) => x + (c.d > 0 ? 14 - a - w : a), mexe = c.f === 'mira' ? 0 : (q >> 1) % 2, abaixa = c.f === 'mira' ? 1 : 0;
+  SPR(GATINHO.map(v), x, y + abaixa, '#0d0a16'); SPR(PATAS[mexe].map(v), x, y + 7, '#0d0a16'); R('#f9c74f', X(1), y + 2 + abaixa); R('#c42b48', X(5), y + 3 + abaixa, 1, 3);
+}
+function naBolinha(e) { const b = cv.getBoundingClientRect(); return !!caida && !caida.volta && Math.hypot((e.clientX - b.left) / b.width * W - caida.x, (e.clientY - b.top) / b.height * H - caida.y) < 9 }
+function quadro() {
+  g.drawImage(fundo, 0, 0);
+  for (let i = 0; i < 34; i++) if (rnd(i + Math.floor(q / 9 + rnd(i) * 9)) > .3) { const x = rnd(i + 40) * W; if (Math.abs(x - CX) > 50) R('#cfd6f5', x, 4 + rnd(i + 80) * 100) }
+  g.globalAlpha = 1; const br = q % 14 < 7 ? '#fff3b0' : '#f9c74f';                                      // estrela do topo
+  [[0,1],[1,3],[2,3],[3,11],[4,9],[5,7],[6,7],[7,3]].forEach(([y, w]) => R(br, CX - (w >> 1), 22 + y, w, 1));
+  [[.45,24,0,1],[-.35,44,120,2],[.3,70,60,3]].forEach(([v, y, o, i]) => { const l = W + 30; morcego(((q * v + o) % l + l) % l - 15, y + Math.sin(q / 9 + i * 2) * 5, (q + i * 2) % 8 < 4) });
+  if (surgem < 99) surgem += .5;
+  for (const [y, h] of [[54,17],[83,28],[114,46],[146,58]]) for (let i = 0; i <= h / 3; i++) { const v = i / (h / 3) * 2 - 1;      // pisca-pisca
+    R((i + (q >> 3)) % 3 ? '#5a4a2c' : ['#ffe98a', '#ff9eb5', '#cdb4fe'][i % 3], CX + v * (h - 4), y + 4 * (1 - v * v), 1, 1) }
+  M.forEach((m, i) => { if (!POS[i] || i > surgem) return; const no = caida?.i === i, x = no ? Math.round(caida.x) : POS[i][0] + ((q + i * 7) % 48 < 6 ? 1 : 0), y = no ? Math.round(caida.y) : POS[i][1] - (i === foco && q % 6 < 3 ? 1 : 0), c = cor(m), on = sabe.has(m.id);
+    if (on) { g.globalAlpha = (q + i * 3) % 16 < 8 ? .75 : .4; R('#ffe98a', x - 5, y - 2, 11, 5); R('#ffe98a', x - 2, y - 5, 5, 11); R('#ffe98a', x - 4, y - 4, 9, 9); g.globalAlpha = 1 }
+    if (m === atual || i === foco) { R('#fff', x - 3, y - 4, 7, 9); R('#fff', x - 4, y - 3, 9, 7) }
+    R('#d8c27a', x, y - 4, 1, 1); R(c, x - 2, y - 3, 5, 7); R(c, x - 3, y - 2, 7, 5);
+    g.globalAlpha = .35; R('#000', x - 1, y + 2, 4, 1); R('#000', x + 2, y - 1, 1, 3); g.globalAlpha = 1; R('#fff', x - 1, y - 2, 2, 1); R('#fff', x - 2, y - 1, 1, 1) });
+  brincadeira(); if (!brinca) {
+  const feliz = carinho > 3, cab = ato?.nome === 'dueto' && ato.t < 104 && ato.t % 6 < 3 ? 2 : 0, gx = 170 + (feliz && q % 10 < 5 ? 1 : 0); SPR(GATO, gx, 117 + cab, '#0d0a16'); if (carinho) carinho = Math.max(0, carinho - .7);
+  if (feliz) { R('#f9c74f', gx + 1, 120 + cab, 2, 1); R('#f9c74f', gx + 5, 120 + cab, 2, 1); for (let i = 0; i < 3; i++) { const a = (q + i * 9) % 27; SPR(CORACAO, 160 + i * 10 + Math.round(Math.sin(a / 4)), 112 - a, ['#ff5d7a', '#ff9eb5', '#c42b48'][i]) } }
+  else if (q % 60 > 3) { R('#f9c74f', 172, 120 + cab, 1, 1); R('#f9c74f', 175, 120 + cab, 1, 1) } R('#c42b48', gx + 1, 122 + cab, 6, 1);   // gato no amp
+  { const r = Math.round(Math.sin(q / (feliz ? 3 : 10)) * 2); R('#0d0a16', 179, 127, 2, 6); R('#0d0a16', 179 + (r > 0 ? 1 : 0), 133, 2, 3); R('#0d0a16', 180 + r, 136, 2, 2) }
+  }
+  if (tocando || ligada || Som.soando) for (let i = 0; i < 3; i++) { const a = (q * .6 + i * 17) % 50; if (a < 44) SPR(NOTA, 160 + i * 9 + Math.round(Math.sin(a / 5 + i) * 3), 112 - a, ['#ff9eb5', '#f9c74f', '#cdb4fe'][i]) }
+  if (tocando || Som.soando) { const m = q % 6 < 3 ? 1 : 0; R('#120d20', 174, 156 + m, 4, 2); R('#f3eefb', 174, 158 + m, 4, 1) }                // a caveira canta
+  R(q % 20 < 10 ? '#3ddc84' : '#1f6b42', 144, 167, 2, 2);
+  { const e = q % 190; if (e < 16) for (let i = 0; i < 6; i++) { g.globalAlpha = 1 - i / 6; R('#fff', 20 + e * 6 - i * 3, 26 + e * 1.5 - i, 2, 1) } g.globalAlpha = 1 }   // estrela cadente
+  if (vibra) { vibra--; const v = vibra % 2 ? 1 : -1; g.drawImage(semCordas, 20, 88);   // corda inteira, presa na pestana e na ponte
+    [[23, v, 0], [25, -v, 5]].forEach(([cx, d, fim]) => { const a = vibra > fim ? d : 0; R('#fff', cx, 88, 1, 3); R('#fff', cx + a, 91, 1, 54); R('#fff', cx, 145, 1, 3) }); if (vibra > 6) { SPR(NOTA, 33, 104 + vibra, '#ff9eb5'); SPR(NOTA, 10, 96 + vibra, '#f9c74f') } }
+  casal(66, 157, q, g, festa); if (festa) festa--; if (brinca) gatinho();
+  if (caida && !caida.volta && brinca?.f === 'senta') { const y = caida.y - 13 - (q % 12 < 6 ? 1 : 0); R('#d42f4c', caida.x - 1, y, 2, 4); R('#d42f4c', caida.x - 1, y + 5, 2, 1) }
+  for (const c of confete) { c[0] += c[2]; c[1] += c[3]; c[3] += .16; c[5]--; R(c[4], c[0], c[1], 2, 2) } while (confete.length && confete[0][5] < 0) confete.shift();
+  for (const f of neve) { f[1] += f[2]; f[0] += Math.sin((q + f[2] * 90) / 12) * .2; if (f[1] > H) { f[1] = -1; f[0] = Math.random() * W } R('#fff', f[0], f[1], f[2] > .6 ? 2 : 1, f[2] > .6 ? 2 : 1) }
+  q++;
+}
+ajustar(); quadro(); setInterval(quadro, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 70);
+// Flying V: passar o mouse nas cordas toca um acorde
+function guitarra(e) {
+  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H, dentro = y > 82 && y < 170 && Math.abs(x - 24) < (y > 128 ? 17 : 5);
+  const a = antesM; antesM = { x, y, dentro }; if (!dentro && !(a && y > 82 && y < 170 && (a.x - 24) * (x - 24) < 0)) return dentro;
+  const cruzou = a && (a.x - 24) * (x - 24) < 0, agoraMs = performance.now();
+  if ((!a || !a.dentro || cruzou) && agoraMs - ultimoStrum > 180) { ultimoStrum = agoraMs; vibra = 22; Som.fx('strum', a ? x < a.x || y < a.y - 2 : false) }
+  return dentro;
+}
+// gato: mexer o mouse em cima dele é fazer carinho
+function gato(e) {
+  if (brinca) return false;
+  const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H, em = x > 166 && x < 184 && y > 113 && y < 131;
+  if (em && antesG) { const d = Math.hypot(x - antesG.x, y - antesG.y); carinho = Math.min(30, carinho + d * 1.5); total += d; const t = performance.now();
+    if (carinho > 6 && t - ultimoRon > 540) { ultimoRon = t; Som.fx('ronrona') } if (total > 110) { total = 0; Som.fx('mia') } }
+  antesG = em ? { x, y } : null; return em;
+}
+// casal: o mouse em cima abre as ações
+for (const [nome, texto] of [['beijo', '♥ beijinho'], ['pum', 'pum!'], ['mordida', 'mordidinha'], ['metal', 'bater cabeça'], ['dueto', 'dueto'], ['fone', 'dividir o fone']]) $('acoes').append(el('button', { textContent:texto, onclick:() => { if (!ato) ato = { nome, t:0 }; $('acoes').hidden = true } }));
+$('acoes').onmouseenter = () => clearTimeout(someAcoes); $('acoes').onmouseleave = () => fechaAcoes();
+function fechaAcoes() { clearTimeout(someAcoes); someAcoes = setTimeout(() => $('acoes').hidden = true, 450) }
+function dupla(e) {
+  const b = cv.getBoundingClientRect(), p = $('cena').getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H, em = x > 66 && x < 118 && y > 155;
+  if (em) { clearTimeout(someAcoes); const a = $('acoes'); a.hidden = !!ato; a.style.left = b.left - p.left + 92 / W * b.width + 'px'; a.style.top = b.top - p.top + 158 / H * b.height + 'px' } else if (!$('acoes').hidden && !dupla.sai) { dupla.sai = true; fechaAcoes() }
+  if (em) dupla.sai = false; return em;
+}
+function acha(e) { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
+  let m = -1, d = 7; POS.forEach(([a, c], i) => { const v = Math.hypot(a - x, c - y); if (i < M.length && i !== caida?.i && v < d) { d = v; m = i } }); return m }
+cv.onmousemove = e => { const era = foco; foco = acha(e); if (foco >= 0 && foco !== era && !atual) Som.fx('passa', foco); espiar(foco); cv.style.cursor = naBolinha(e) ? 'pointer' : dupla(e) ? 'pointer' : gato(e) ? 'grab' : guitarra(e) || foco >= 0 ? 'pointer' : 'default'; const t = $('dica'); const chao = foco < 0 && naBolinha(e); t.style.display = foco < 0 && !chao ? 'none' : 'block';
+  if (foco >= 0 || chao) { const b = $('cena').getBoundingClientRect(); t.textContent = chao ? 'pendurar de volta' : `${M[foco].musica} · ${M[foco].artista}`; t.style.top = e.clientY + 'px';
+    const w = t.offsetWidth / 2 + 6; t.style.left = Math.max(w, Math.min(b.width - w, e.clientX)) + 'px' } };
+cv.onmouseleave = () => { antesM = antesG = null; fechaAcoes(); foco = -1; espiar(-1); $('dica').style.display = 'none' };
+addEventListener('keydown', e => { // árvore também pelo teclado
+  if (!$('espia') || !$('presente').hidden) return; const d = { ArrowRight:1, ArrowLeft:-1 }[e.key];
+  if (d) { foco = (foco + d + M.length) % M.length; espiar(foco) } else if (e.key === 'Enter' && foco >= 0 && document.activeElement === document.body) abrir(M[foco]) });
+cv.onclick = e => { if (naBolinha(e)) { $('dica').style.display = 'none'; return devolve() } const i = acha(e); if (i >= 0) abrir(M[i]); else if (gato(e)) brincar() };
+const rotSom = () => $('som').textContent = Som.mudo ? '♪ som desligado' : '♪ som ligado';
+$('som').onclick = () => { app('mudo', { valor:Som.troca() }); rotSom() }; rotSom();
+if (!window.JA_ABRIU) presente(); inicio();
+</script>
+</html>

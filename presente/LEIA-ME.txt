@@ -1,0 +1,44 @@
+﻿SEU KIT DE COVERS DE GUITARRA
+=============================
+
+INSTALAR (uma vez só)
+1. Feche o GarageBand.
+2. Dê dois cliques em "instalar.command" e digite a senha do Mac
+   quando pedir. A senha não aparece enquanto você digita.
+3. Espere aparecer "Pronto!".
+
+Se o Mac bloquear o instalador ou um plugin: Ajustes do Sistema >
+Privacidade e Segurança > role até o fim > "Abrir Mesmo Assim".
+
+LIGAR A GUITARRA
+1. Conecte a interface no Mac e a guitarra na interface.
+2. No GarageBand: menu GarageBand > Ajustes > Áudio/MIDI. Escolha a
+   interface em "Dispositivo de Entrada" e em "Dispositivo de Saída".
+3. Ligue o fone na interface, com o volume baixo no começo.
+4. Na trilha de guitarra, ligue o monitoramento (ícone de ondas).
+5. Ajuste o ganho na interface: toque forte e baixe se acender vermelho.
+
+TOCAR
+Abra o app Feliz Natal, em Aplicativos (ele abre sozinho no fim da
+instalação). Cada bolinha da árvore é uma música: clique para ver a
+afinação e os timbres, tocar junto e abrir o projeto no GarageBand.
+
+Se o projeto abrir sem a música, clique em "ver arquivos" no app e
+arraste o no_guitar.wav para dentro do GarageBand.
+
+Os arquivos ficam em Música > Covers.
+
+TROCAR O TIMBRE
+Os timbres ficam em Música > NAM, uma pasta por artista. Cada uma tem
+um README com a combinação sugerida. Na trilha de guitarra, clique no
+NeuralAmpModeler e carregue:
+  arquivo .nam    o amplificador ou pedal
+  arquivo .wav    a caixa (IR)
+Se o nome disser "FULL RIG (no IR)", não precisa carregar a caixa.
+
+Quer procurar timbres novos? Use o plugin TONE3000: crie uma conta
+grátis e busque dentro dele. Os projetos prontos não precisam dele, usam
+o NeuralAmpModeler. Alguns timbres baixados do site só abrem no TONE3000.
+
+O Doubler (Audio Units > Cover Studio) faz uma guitarra soar como duas.
+Ele vai no último espaço da trilha.
