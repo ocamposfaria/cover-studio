@@ -389,3 +389,171 @@ function kurt(k, x, y, { passo = 0, aceno = -1, cabeca = 0 } = {}) {
   if (aceno >= 0) { microfone(k, x + 17, y + 17 + cabeca); mao(k, x + 16, y + 23 + cabeca, 'kurt') } else { microfone(k, x + 21, y + 21); mao(k, x + 20, y + 27, 'kurt') }
   mao(k, x + 2, y + 27 - Math.max(0, aceno), 'kurt');
 }
+/* ---------- mais visitas: peças comuns ---------- */
+const tela = (k, chave, x, y, f) => poe(k, guarda(chave, () => pinta(34, 56, ({ k:c, r, forma }) => { c.translate(4, 4); f({ r, forma, par:g => { g((a, n = 1) => a); g((a, n = 1) => 26 - a - n) } }) })), x - 4, y - 4);
+const rosto = (forma, P) => forma(P, [[5, 6, 14], [6, 5, 16, 9], [15, 6, 14], [16, 7, 12], [17, 8, 10], [18, 10, 6]]);
+const pernas = (r, forma, passo, C, B, y = 33, larga = 0) => { for (const [a, p] of [[7, 1], [14, 2]]) { const h = passo === p ? 1 : 0, l = a < 13 ? larga : 0; forma(C, [[y, a, 5, 2], [y + 2, a - l, 5 + larga, 40 - y - h]]); forma(B, [[41 - h, a - (a < 13 ? 1 : 0), 6, 3]]) } };
+const olhos = (r, par, iris, pisca, sobr, y = 10) => par(m => { r(sobr, m(7, 4), y - 2, 4, 1); if (pisca) r('#3a2320', m(7, 4), y + 1, 4, 1); else { r('#fff', m(7, 4), y, 4, 3); r(iris, m(8, 2), y, 2, 3); r('#1b1230', m(9), y, 1, 2) } });
+const boca = (r, canta, cor, y = 15) => { if (canta) { r('#4a1020', 11, y, 4, 4); r('#fff', 11, y, 4, 1); r('#d9606e', 12, y + 3, 2, 1) } else r(cor, 11, y + 1, 4, 1) };
+const nariz = (r, [p, c, e]) => { r(e, 12, 13, 2, 1); r(c, 12, 11, 1, 2) };
+const cantando = aceno => aceno >= 0 && q % 90 > 24;
+/* guitarras: contorno em (u, v) — u vai para o braço, v atravessa o corpo */
+const poli = pts => (u, v) => { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [c, e] = pts[j]; if ((b > v) !== (e > v) && u < (c - a) * (v - b) / (e - b) + a) d = !d } return d };
+const espelha = p => poli([...p, ...p.slice().reverse().map(([u, v]) => [u, -v])]);
+const FORMAS = { strato:(u, v) => elipse(u, v, -2.8, .3, 4.9, 5.7) || elipse(u, v, 1.6, 0, 3.6, 4) || elipse(u, v, 4.8, -3.8, 3.8, 1.5) || elipse(u, v, 3.8, 3.8, 2.7, 1.5),
+  sg:espelha([[4, 1.4], [7.6, 4.4], [4.4, 5.6], [.6, 4.4], [-3, 6.4], [-7, 5.6], [-8.6, 2.4]]), v:espelha([[5, 1.6], [-9.6, 9.4], [-10.2, 6.6], [-3.4, .4]]) };
+function guitarraDe(k, x, y, nome, { forma, cor:[b, c, e], escudo, braco = '#4a2715', ponta = b, traste = '#f3eefb', detalhe }, toca) {
+  poe(k, guarda('guita' + nome, () => pinta(44, 34, ({ k }) => { const cx = 13, cy = 18, a = .5, dentro = FORMAS[forma], C = Math.cos(a), S = Math.sin(a), P = (u, v) => [cx + u * C + v * S, cy - u * S + v * C].map(Math.round), t = (cor, u0, v0, u1, v1, w) => LIN(cor, ...P(u0, v0), ...P(u1, v1), w, k);
+    corpo(k, cx, cy, a, (u, v) => { if (!dentro(u, v)) return null; const d = detalhe?.(u, v); if (d) return d; if (escudo && elipse(u, v, .8, 1, 4, 2.6)) return escudo; return !dentro(u, v - 1.3) ? c : !dentro(u, v + 1.3) || !dentro(u - 1.1, v) ? e : b });
+    t(braco, 3.5, 0, 20, 0, 2); for (const u of [8, 11, 14, 17]) { const [m, n] = P(u, 0); R(traste, m, n - 1, 1, 1, k) } t('#e9edf7', 1.8, -1.2, 1.8, 1.2, 1); t('#e9edf7', -1.6, -1.2, -1.6, 1.2, 1); t('#d9dfee', -4.4, -1.2, -4.4, 1.2, 1);
+    const [m, n] = P(22, 0); R(ponta, m - 1, n - 2, 5, 3, k); R(ponta, m + 2, n - 3, 3, 2, k); for (const d of [0, 2, 4]) R('#e9edf7', m - 1 + d, n - 3 - (d > 2 ? 1 : 0), 1, 1, k) })), x - 5, y + 11);
+}
+const toque = (k, x, y, quem, aceno) => { const t = aceno >= 0; mao(k, x + 18 + (t && q % 24 < 12 ? 1 : 0), y + 23 - (t && q % 24 < 12 ? 1 : 0), quem); mao(k, x + 5, y + 29 + (t ? q % 4 - 1 : 0), quem) };
+Object.assign(PELE, { grian:['#f6d3c0', '#ffeadd', '#d8a592'], carlos:['#f0c8ac', '#ffe2cc', '#cf9c80'], fiona:['#f7d6c4', '#ffece0', '#d9a898'], ozzy:['#f6d2bd', '#ffe9da', '#d6a48c'], iommi:['#ecc1a0', '#ffdcc0', '#c99572'], max:['#dda67e', '#f4c6a2', '#b47d58'], andreas:['#e3b08a', '#f8d0ae', '#bb8663'], dave:['#f6cdb2', '#ffe6d4', '#d59f82'], brendan:['#f3c6a6', '#ffdfc6', '#d09a78'], meg:['#fad8c6', '#ffeee4', '#dcab98'] });
+const PRETO = ['#2a2536', '#4f4766', '#16121f'], JEANS = ['#4a6596', '#7391c4', '#30456e'], TENIS = ['#f3f1f6', '#ffffff', '#b9b4c9'], BRANCO = ['#f4f1f4', '#ffffff', '#cbc4d8'];
+const mic = (k, x, y, quem, canta, cabeca) => canta ? (microfone(k, x + 16, y + 17 + cabeca), mao(k, x + 15, y + 23 + cabeca, quem)) : (microfone(k, x + 21, y + 21), mao(k, x + 20, y + 27, quem));
+const pedestal = (k, x, y) => { LIN('#2b2538', x, y + 22, x, y + 42, 2, k); R('#17121f', x - 5, y + 42, 10, 2, k); R('#544a6c', x - 5, y + 42, 9, 1, k) };
+
+/* Grian Chatten (Fontaines D.C.) */
+function grian(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const canta = cantando(aceno), H = ['#3f2d28', '#6d5045', '#211614'], P = PELE.grian;
+  tela(k, `grianC${passo}`, x, y, ({ r, forma, par }) => {
+    const J = ['#b4dc3c', '#e6ff9a', '#78a020'];   // fase Romance: casaco verde-limão, saia de couro e óculos enormes
+      pernas(r, forma, passo, PRETO, BOTA); forma(P, [[18, 10, 6, 4]]); forma(J, [[19, 5, 16], [20, 3, 20, 9], [29, 4, 18, 2]]); r('#1c1826', 10, 20, 6, 10); r(P[0], 11, 19, 4, 2); r('#d9dfee', 11, 22, 4, 1); r('#d9dfee', 12, 23, 2, 1);
+      par(m => { r(J[2], m(9), 20, 1, 11); r(J[2], m(6), 23, 1, 7) }); for (let i = 0; i < 14; i++) par(m => r(i % 2 ? J[1] : J[2], m(4 + i * 5 % 4), 21 + i * 7 % 9));   // tecido felpudo
+      forma(['#231d2e', '#5a5074', '#120e19'], [[31, 6, 14], [32, 5, 16, 3], [35, 4, 18, 3]]); for (const a of [8, 11, 14, 17]) { r('#4f4766', a, 33, 1, 5); r('#0e0b14', a + 1, 33, 1, 5) } r('#d9dfee', 6, 32, 3, 1); r('#d9dfee', 17, 32, 3, 1); });
+  tela(k, `grianH${+pisca}${+canta}`, x, y + cabeca, ({ r, forma, par }) => { par(m => { r(P[0], m(4), 11, 1, 3); r(P[2], m(4), 13) }); rosto(forma, P);
+    forma(H, [[0, 9, 9], [1, 7, 13], [2, 6, 15], [3, 5, 16, 3], [6, 5, 15], [7, 5, 3], [7, 9, 4], [7, 14, 3], [7, 18, 3], [8, 5, 1, 3], [8, 20, 1, 3], [8, 10, 2], [8, 15, 1]]); for (const [a, b, h] of [[8, 2, 4], [12, 1, 4], [16, 2, 4]]) r(H[1], a, b, 1, h); for (const [a, b, h] of [[10, 3, 4], [14, 3, 4], [18, 4, 3]]) r(H[2], a, b, 1, h);
+    r('#e9edf7', 6, 5, 4, 1); r('#ff6fb0', 17, 4, 3, 1); r('#1a1622', 5, 9, 16, 2); par(m => { r('#1a1622', m(5, 7), 9, 7, 5); r('#4d3b7a', m(6, 5), 10, 5, 3); r('#c39bff', m(6, 2), 10, 2, 1); r('#1a1622', m(4), 9, 1, 2) });
+    nariz(r, P); r(P[0], 12, 11, 2, 2); boca(r, canta, '#b5605f') });
+  mic(k, x, y, 'grian', canta, cabeca); mao(k, x + 1, y + 27 - Math.max(0, aceno), 'grian');
+}
+/* Carlos O'Connell (Fontaines D.C.) */
+const GUITA = { carlos:{ forma:'strato', cor:['#4aa7c9', '#a4e2f2', '#256a8a'], escudo:'#f4f1f4', braco:'#c98e4e' },
+  iommi:{ forma:'sg', cor:['#a3202f', '#e4525c', '#5f0e1c'], escudo:'#1a1420', ponta:'#1a1420' }, max:{ forma:'strato', cor:['#1f9a4a', '#5ad47c', '#0f5f2c'], detalhe:(u, v) => Math.hypot(u + 1.4, v) < 1.9 ? '#2546a8' : Math.abs(u + 1.4) / 5.6 + Math.abs(v) / 3.8 < 1 ? '#ffd23c' : null, ponta:'#1a1420' }, andreas:{ forma:'strato', cor:['#e8872b', '#ffc26a', '#9a4a12'], detalhe:(u, v) => (Math.round(u * 1.3) * 7 + Math.round(v * 1.3) * 5) % 9 === 0 ? '#3a1420' : null, braco:'#5a3218' }, dave:{ forma:'v', cor:['#3f63b5', '#86aaf0', '#22386e'], detalhe:(u, v) => { const n = (Math.round(u) * 5 + Math.round(v) * 3 + 90) % 11; return n === 0 ? '#ffd23c' : n === 4 ? '#e2503f' : null }, ponta:'#1a1420' }, meg:{ forma:'strato', cor:['#ff86b8', '#ffc9e0', '#c9477f'], braco:'#e3b26b', traste:'#6b3f1c' } };
+function carlos(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const P = PELE.carlos, H = ['#f765a8', '#ffb0d4', '#b8306f'];
+  tela(k, `carlosC${passo}`, x, y, ({ r, forma, par }) => { const C = PRETO;
+    pernas(r, forma, passo, ['#8b8f5a', '#b5b97e', '#5d613a'], BOTA, 33, 1); forma(P, [[18, 10, 6, 4]]); forma(C, [[19, 6, 14], [20, 4, 18, 9], [29, 5, 16, 5]]); r(P[0], 11, 19, 4, 2);
+    for (const b of [22, 25, 28, 31]) r('#e6455c', 5, b, 16, 1); par(m => r(C[2], m(7), 23, 1, 7)); });
+  tela(k, `carlosH${+pisca}`, x, y + cabeca, ({ r, forma, par }) => { par(m => r(P[2], m(4), 11, 1, 3)); rosto(forma, P);
+    forma(H, [[0, 9, 8], [1, 6, 14], [2, 5, 16], [3, 4, 18, 3], [6, 4, 5, 2], [6, 11, 4], [6, 17, 5, 2], [8, 3, 3, 6], [8, 20, 3, 6], [14, 2, 3, 3], [14, 21, 3, 3], [17, 3, 1], [17, 22, 1]]);   // caído dos lados
+      for (const [a, b, h] of [[7, 2, 4], [11, 1, 4], [15, 2, 4], [4, 9, 5], [21, 9, 5]]) r(H[1], a, b, 1, h); for (const [a, b, h] of [[9, 3, 3], [13, 2, 4], [18, 3, 3], [5, 10, 3], [20, 10, 3]]) r(H[2], a, b, 1, h);
+      r('#1a1622', 6, 10, 14, 1); par(m => { r('#1a1622', m(6, 6), 9, 6, 4); r('#f08a2c', m(7, 4), 10, 4, 2); r('#ffd08a', m(7), 10) });
+    nariz(r, P); boca(r, false, '#a8544c') });
+  guitarraDe(k, x, y, 'carlos', GUITA.carlos); toque(k, x, y, 'carlos', aceno);
+}
+/* Fiona Apple */
+function fiona(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const canta = cantando(aceno), P = PELE.fiona, H = ['#5a3a2a', '#8f6245', '#331d15'], s = aceno >= 0 ? aceno : 0;
+  tela(k, `fionaC${passo}`, x, y, ({ r, forma, par }) => {
+    for (const [a, p] of [[8, 1], [14, 2]]) forma(BOTA, [[41 - (passo === p ? 1 : 0), a, 4, 3]]);
+    const D = ['#1f7a4a', '#4bb079', '#0f4a2b']; forma(P, [[18, 10, 6, 4], [20, 6, 14, 3]]); r('#1a1622', 8, 20, 1, 3); r('#1a1622', 17, 20, 1, 3); forma(D, [[22, 4, 5], [22, 17, 5], [23, 4, 18, 4], [27, 6, 14, 3]]); r(P[0], 9, 22, 8, 1); r(D[2], 8, 25, 1, 4); r(D[2], 17, 25, 1, 4);   // blusa verde de ombro caído e cinto de paetê
+      r('#15101c', 6, 29, 14, 3); for (let i = 0; i < 7; i++) r(i % 2 ? '#d9dfee' : '#7d849c', 7 + i * 2, 30); forma(PRETO, [[32, 6, 14, 3], [35, 5, 16, 6]]); for (const a of [9, 13, 17]) r(PRETO[2], a, 34, 1, 7); });
+  tela(k, `fionaH${+pisca}${+canta}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 9, 8], [1, 7, 12], [2, 6, 14], [3, 5, 16, 5], [8, 4, 3, 6], [8, 20, 2, 5], [14, 4, 3, 9], [23, 5, 2, 5], [28, 5, 1, 2]]); rosto(forma, P); forma(H, [[4, 6, 14], [5, 6, 4], [5, 16, 4], [6, 5, 2, 3], [6, 19, 2, 3]]); r(H[1], 9, 1, 6, 1); r(H[1], 8, 3, 4, 1); r(H[2], 13, 2, 4, 1); r(H[1], 5, 12, 1, 12); r('#e6c15a', 20, 14, 1, 2);
+    par(m => { r('#4a2c22', m(7, 4), 8 + (canta ? 0 : 1), 4, 1); if (pisca) r('#3a1a20', m(7, 4), 12, 4, 1); else { r('#1b1230', m(7, 4), 10, 4, 1); r('#fff', m(7, 4), 11, 4, 2); r('#5b9bd0', m(8, 2), 10, 2, 3); r('#1b1230', m(9), 11, 1, 1) } r('#f0aea6', m(6, 3), 14, 3, 1) });
+    nariz(r, P); if (canta) { r('#a33448', 11, 15, 4, 4); r('#4a1020', 11, 16, 4, 2); r('#fff', 11, 16, 4, 1) } else { r('#a33448', 11, 16, 4, 1); r('#d4707e', 12, 17, 2, 1) } });
+  pedestal(k, x + 21, y); LIN('#2b2538', x + 21, y + 22, x + 18, y + 20, 1, k); const my = y + 17; poe(k, guarda('microfoneFiona', () => pinta(8, 4, ({ r }) => { r('#aab1c6', 1, 0, 2, 1); r('#aab1c6', 0, 1, 4, 2); r('#7d849c', 1, 3, 2, 1); r('#7d849c', 3, 2); r('#f4f6fc', 1, 0); r('#5d6480', 4, 1, 1, 2); r('#2b2538', 5, 1, 3, 2) })), x + 16, my + 1);
+  if (canta) { mao(k, x + 19, y + 23 - s, 'fiona'); mao(k, x + 0, y + 26 - s, 'fiona') } else { mao(k, x + 19, y + 24, 'fiona'); mao(k, x + 1, y + 28, 'fiona') }
+}
+/* Ozzy Osbourne (Black Sabbath) */
+const maoPaz = (k, x, y, quem) => poe(k, guarda('paz' + quem, () => pinta(5, 7, ({ r }) => { const [p, c, e] = PELE[quem]; r(c, 0, 0, 1, 2); r(c, 1, 2, 1, 3); r(p, 4, 0, 1, 2); r(p, 3, 2, 1, 3); r(p, 1, 4, 4, 3); r(c, 1, 4, 1, 2); r(e, 2, 5, 3, 1); r(e, 1, 6, 4, 1) })), x, y);
+function ozzy(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const canta = cantando(aceno), P = PELE.ozzy, H = ['#2e2330', '#5a4860', '#160f19'], ergue = aceno >= 0;
+  tela(k, `ozzyC${passo}`, x, y, ({ r, forma, par }) => {
+    pernas(r, forma, passo, PRETO, BOTA); forma(P, [[18, 10, 6, 4]]); forma(['#2c2140', '#5e4a86', '#161024'], [[19, 5, 16], [20, 3, 20, 10], [30, 4, 18, 5], [35, 3, 20, 4]]); r('#15101c', 10, 20, 6, 15); r(P[0], 11, 19, 4, 2); par(m => { r('#5e4a86', m(9), 20, 1, 14); r('#161024', m(6), 24, 1, 12) }); r(PRETO[0], 11, 35, 4, 5);
+      r('#d9dfee', 12, 23, 2, 6); r('#d9dfee', 11, 24, 4, 2); r('#8c93a8', 13, 25, 1, 4); r('#8c93a8', 11, 21); r('#8c93a8', 14, 21); });   // casacão e crucifixo
+  tela(k, `ozzyH${+pisca}${+canta}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 9, 8], [1, 7, 12], [2, 5, 16], [3, 4, 18, 6], [9, 3, 20, 10], [19, 3, 5, 5], [19, 18, 5, 5], [24, 4, 3, 2], [24, 19, 3, 2]]);
+    forma(P, [[6, 8, 10], [7, 7, 12, 8], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]);
+    r(H[2], 13, 1, 1, 5); forma(H, [[6, 7, 3], [6, 16, 3], [7, 7, 2], [7, 17, 2]]);   // franja repartida
+    for (const [a, b, h] of [[5, 6, 9], [20, 7, 9], [9, 2, 3], [16, 1, 3]]) r(H[1], a, b, 1, h); for (const [a, b, h] of [[4, 12, 6], [21, 12, 6], [11, 2, 3]]) r(H[2], a, b, 1, h);
+    par(m => { r('#e6c15a', m(7, 4), 9, 4, 1); r('#e6c15a', m(6, 6), 10, 6, 3); r('#e6c15a', m(7, 4), 13, 4, 1); r('#5a7fd6', m(7, 4), 10, 4, 3); r('#b7d0ff', m(7, 2), 10, 2, 1); r(pisca ? '#5a7fd6' : '#1b1230', m(9), 11, 1, 1) }); r('#e6c15a', 12, 10, 2, 1); r(P[2], 9, 14, 1, 2); r(P[2], 16, 14, 1, 2); r(P[2], 12, 13, 2, 1);
+    if (canta) { r('#4a1020', 10, 15, 6, 4); r('#fff', 10, 15, 6, 1); r('#d9606e', 12, 18, 2, 1) } else { r('#a8504a', 10, 16, 6, 1); r('#a8504a', 9, 15); r('#a8504a', 16, 15) } });
+  mic(k, x, y, 'ozzy', canta, cabeca); ergue ? maoPaz(k, x - 1, y + 20 + aceno * 2, 'ozzy') : mao(k, x + 1, y + 27, 'ozzy');
+    const b = q % 6 < 3 ? 1 : 0, bx = x - 12 + Math.round(Math.sin(q / 9) * 2), by = y - 9 + Math.round(Math.sin(q / 5) * 2); poe(k, guarda('ozzyMorcego' + b, () => pinta(15, 9, ({ r }) => { const M = '#8a74c4', c = '#c3b2f2'; par2(m => { r(M, m(5), 0); r(M, m(4, 2), 2 + b * 2, 2, 2); r(M, m(1, 3), b ? 4 : 1, 3, 3); r(M, m(0), b ? 6 : 1, 1, 2); r(c, m(1, 3), b ? 4 : 1, 3, 1) }); r(M, 5, 1, 5, 6); r(c, 5, 1, 5, 1); r('#fff', 6, 3); r('#fff', 8, 3); r('#ff5a6e', 7, 5) })), bx, by);   // e o morceguinho, vivo e feliz
+}
+const par2 = g => { g((a, n = 1) => a); g((a, n = 1) => 15 - a - n) };
+/* Tony Iommi (Black Sabbath) */
+function iommi(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const P = PELE.iommi, H = ['#2b1f22', '#57423f', '#150d10'];
+  tela(k, `iommiC${passo}`, x, y, ({ r, forma, par }) => { const C = ['#26222f', '#6b6680', '#121018']; pernas(r, forma, passo, PRETO, BOTA); forma(P, [[18, 10, 6, 4]]); forma(C, [[19, 5, 16], [20, 3, 20, 9], [29, 4, 18, 6]]); r('#17131f', 10, 20, 6, 14); r(P[0], 11, 19, 4, 1); par(m => { r(C[1], m(9), 20, 1, 13); r(C[2], m(6), 24, 1, 10); r('#a7a2bd', m(5), 21, 1, 5);}); r('#e6ecfb', 12, 23, 2, 5); r('#e6ecfb', 11, 24, 4, 1) });
+  tela(k, `iommiH${+pisca}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 8, 10], [1, 6, 14], [2, 4, 18], [3, 3, 20, 4], [7, 2, 22, 8], [15, 3, 20, 2], [17, 4, 4], [17, 18, 4]]);
+    forma(P, [[5, 9, 8], [6, 7, 12, 9], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]); forma(H, [[4, 8, 10], [5, 7, 4], [5, 12, 3], [5, 16, 3], [6, 7, 2]]);
+    for (const [a, b] of [[5, 3], [8, 1], [12, 2], [16, 1], [19, 4], [3, 8], [4, 12], [21, 8], [20, 12], [9, 4], [15, 4]]) { r(H[1], a, b, 2, 1); r(H[2], a, b + 1, 1, 1) }
+    r('#c9cfe0', 12, 10, 2, 1); par(m => { r('#c9cfe0', m(7, 4), 9, 4, 1); r('#c9cfe0', m(6), 10, 1, 2); r('#4f8fd0', m(7, 4), 10, 4, 3); r('#b7dcff', m(7), 10, 2, 1); r('#1b1230', m(9), 11, 1, pisca ? 0 : 1) }); r(H[0], 9, 14, 8, 1); r(H[0], 9, 15, 1, 2); r(H[0], 16, 15, 1, 2); r(H[0], 12, 17, 2, 2);   // bigodão
+    r(P[2], 12, 13, 2, 1); r('#a8604e', 11, 16, 4, 1) });
+  guitarraDe(k, x, y + 1, 'iommi', GUITA.iommi); toque(k, x, y + 1, 'iommi', aceno);
+}
+/* Max Cavalera (Sepultura) */
+function max(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const canta = cantando(aceno), P = PELE.max, H = ['#5b3a26', '#94694a', '#321d12'];
+  tela(k, `maxC${passo}`, x, y, ({ r, forma, par }) => {
+    const F = ['#6f7a4a', '#97a36a', '#474f2c']; pernas(r, forma, passo, F, BOTA, 33, 1); for (const [a, b] of [[7, 35], [9, 38], [15, 36], [17, 39], [6, 39], [16, 34]]) { r('#3a3f25', a, b, 2, 1); r('#a88d5a', a + 1, b + 1, 1, 1) }   // camuflada
+    forma(P, [[18, 10, 6, 4], [21, 3, 20, 2], [23, 3, 4, 5], [23, 19, 4, 5]]); forma(PRETO, [[20, 6, 14], [21, 5, 16, 3], [24, 6, 14, 10]]); r(P[0], 11, 19, 4, 2);
+    par(m => { r('#5a4a78', m(3, 3), 24, 3, 1); r('#5a4a78', m(4, 2), 26, 2, 1) });   // tatuagens
+    r('#1f9a4a', 9, 23, 8, 1); r('#ffd23c', 10, 24, 6, 3); r('#2546a8', 12, 24, 2, 2); r('#1f9a4a', 9, 27, 8, 1); });
+  tela(k, `maxH${+pisca}${+canta}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 8, 10], [1, 6, 14], [2, 5, 16, 2], [4, 4, 18, 8]]); [[2, 6, 19], [4, 11, 17], [6, 14, 9], [18, 14, 9], [20, 11, 17], [22, 6, 19]].forEach(([a, b, h]) => { forma(H, [[b, a, 2, h]]); for (let i = b + 1; i < b + h - 1; i += 2) r(H[2], a, i, 2, 1) });   // dreads
+    forma(P, [[5, 8, 10], [6, 7, 12, 9], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]);
+    forma(H, [[4, 7, 12], [5, 7, 3], [5, 12, 2, 3], [5, 17, 2]]); for (const a of [7, 10, 14, 17]) { r(H[1], a, 1, 1, 4); r(H[2], a + 1, 2, 1, 3) } r('#e6c15a', 4, 24, 2, 1); r('#d42f4c', 20, 23, 2, 1); r('#1f9a4a', 22, 19, 2, 1);
+    olhos(r, par, '#4a2f1c', pisca, H[2]); nariz(r, P); r('#b98560', 8, 15, 10, 3); r('#b98560', 10, 18, 6, 1); r(H[0], 9, 14, 8, 1); r(H[0], 9, 15, 1, 3); r(H[0], 16, 15, 1, 3); r(H[0], 11, 18, 4, 3);
+    if (canta) { r('#4a1020', 10, 15, 6, 3); r('#fff', 10, 15, 6, 1) } else r('#8f4a3c', 11, 16, 4, 1) });
+  guitarraDe(k, x, y + 1, 'max', GUITA.max); toque(k, x, y + 1, 'max', aceno);
+}
+/* Andreas Kisser (Sepultura) */
+function andreas(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const P = PELE.andreas, H = ['#3a2620', '#694940', '#1e1210'];
+  tela(k, `andreasC${passo}`, x, y, ({ r, forma, par }) => { pernas(r, forma, passo, JEANS, TENIS); forma(P, [[18, 10, 6, 4]]);
+    const C = ['#c42a34', '#f0606a', '#7c1220']; forma(C, [[19, 5, 16], [20, 3, 20, 8], [28, 5, 16, 5]]); r('#17131f', 9, 20, 8, 14); r('#f4f1f4', 11, 23, 4, 3); r('#17131f', 12, 24, 2, 1); par(m => { r(C[2], m(8), 20, 1, 13); r('#f4f1f4', m(4), 21, 1, 6) }); r(P[0], 11, 19, 4, 1) });
+  tela(k, `andreasH${+pisca}${+(aceno >= 0)}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 9, 8], [1, 7, 12], [2, 5, 16], [3, 4, 18, 6], [9, 3, 20, 9], [18, 3, 5, 10], [18, 18, 5, 10], [28, 4, 3, 3], [28, 19, 3, 3]]); forma(P, [[5, 10, 6], [6, 8, 10], [7, 7, 12, 8], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]); r(H[2], 13, 1, 1, 4);
+    for (const [a, b, h] of [[5, 7, 9], [4, 18, 8], [20, 8, 9], [21, 18, 8], [9, 2, 3], [16, 2, 3]]) r(H[1], a, b, 1, h); for (const [a, b, h] of [[7, 18, 8], [18, 18, 8], [3, 12, 5], [22, 12, 5]]) r(H[2], a, b, 1, h);
+    olhos(r, par, '#5a3f2a', pisca, H[2]); nariz(r, P);
+    r(H[0], 9, 14, 8, 1); par(m => { r(H[0], m(7), 13, 1, 4); r(H[0], m(8), 14, 1, 4); r(H[0], m(9), 15, 1, 4) }); r(H[0], 9, 18, 8, 3); r(H[0], 10, 21, 6, 2); r(H[0], 11, 23, 4, 1); for (const [a, b] of [[10, 19], [13, 18], [15, 20], [12, 21]]) r(H[1], a, b, 1, 2);   // barbona
+    if (aceno >= 0) { r('#4a1020', 10, 15, 6, 3); r('#fff', 10, 15, 6, 2) } else r('#8f4a3c', 11, 16, 4, 1) });
+  guitarraDe(k, x, y + 1, 'andreas', GUITA.andreas); toque(k, x, y + 1, 'andreas', aceno);
+}
+/* Dave Mustaine (Megadeth) */
+function dave(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const canta = cantando(aceno), P = PELE.dave, H = ['#d9782e', '#ffb35e', '#94461a'];
+  tela(k, `daveC${passo}`, x, y, ({ r, forma, par }) => { pernas(r, forma, passo, JEANS, BOTA); forma(P, [[18, 10, 6, 4]]);
+    forma(P, [[25, 3, 4, 3], [25, 19, 4, 3]]); forma(BRANCO, [[19, 6, 14], [20, 4, 18, 5], [25, 6, 14, 9]]); r(P[0], 10, 19, 6, 3); r(P[0], 11, 22, 4, 3); r(P[2], 12, 24, 2, 2); par(m => { r('#fff', m(9, 2), 19, 2, 3); r(BRANCO[2], m(7), 26, 1, 7) }); r(BRANCO[2], 12, 26, 1, 8); par(m => r('#ffffff', m(2, 4), 27, 4, 1)); r(P[0], 11, 19, 4, 1) });   // camisa branca aberta
+  tela(k, `daveH${+pisca}${+canta}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 8, 10], [1, 6, 14], [2, 4, 18, 2], [4, 3, 20, 5], [9, 2, 22, 8], [17, 1, 6, 6], [17, 19, 6, 6], [23, 2, 4, 3], [23, 20, 4, 3], [26, 3, 2], [26, 21, 2]]); forma(P, [[5, 9, 8], [6, 7, 12, 9], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]);
+    forma(H, [[4, 7, 5], [4, 14, 5], [5, 7, 3], [5, 16, 3], [6, 7, 1, 3], [6, 18, 1, 3]]);
+    for (const [a, b] of [[7, 1], [11, 0], [15, 2], [18, 1], [4, 5], [20, 5], [3, 10], [21, 9], [4, 14], [20, 14], [2, 18], [20, 18], [3, 22], [21, 22]]) { r(H[1], a, b, 2, 1); r(H[1], a + 1, b + 1, 1, 1); r(H[2], a, b + 2, 2, 1) }   // cachos ruivos
+    olhos(r, par, '#7a6a3a', pisca, H[2]); par(m => { r(H[2], m(9, 2), 9, 2, 1); r('#f0a48e', m(6, 2), 14, 2, 1) }); nariz(r, P);
+    if (canta) { r('#4a1020', 11, 15, 5, 3); r('#fff', 11, 15, 5, 1); r('#a8604e', 10, 16) } else { r('#a8604e', 10, 16, 5, 1); r('#a8604e', 15, 15) } });   // o biquinho torto dele
+  guitarraDe(k, x, y + 1, 'dave', GUITA.dave); toque(k, x, y + 1, 'dave', aceno);
+}
+/* Brendan Yates (Turnstile) */
+function brendan(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const canta = cantando(aceno), P = PELE.brendan, H = ['#a8773f', '#d9a868', '#6e4a22'];
+  tela(k, `brendanC${passo}`, x, y, ({ r, forma, par }) => {
+    pernas(r, forma, passo, ['#33477c', '#6480bd', '#1d2a50'], ['#e2506a', '#ff9aaa', '#9a2a42'], 33, 1); par(m => r('#fff', m(6), 35, 1, 6));   // calça de agasalho com listra
+    forma(P, [[18, 10, 6, 4]]); const T = BRANCO; forma(T, [[19, 6, 14], [20, 4, 18, 2], [22, 3, 20, 3], [25, 6, 14, 8], [25, 2, 4, 5], [25, 20, 4, 5]]); par(m => { r(T[2], m(6), 23, 1, 8); r(T[2], m(2, 4), 29, 4, 1) }); r(P[0], 10, 19, 6, 1); r(P[0], 11, 20, 4, 1);
+    r('#3f8fd0', 10, 23, 6, 7); r('#3f8fd0', 9, 24, 8, 5); r('#4fb866', 10, 24, 3, 2); r('#4fb866', 13, 27, 3, 2); r('#4fb866', 9, 26, 2, 1); r('#ffd23c', 16, 22, 2, 2); });   // camiseta do planeta, de manga longa
+  tela(k, `brendanH${+pisca}${+canta}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[1, 9, 9], [2, 6, 14], [3, 5, 16, 3], [6, 4, 18, 4], [10, 4, 3, 2], [10, 19, 3, 2], [12, 5, 1, 2], [12, 20, 1, 2]]); par(m => { r(P[0], m(4), 12, 1, 2); r(P[2], m(4), 13) }); forma(P, [[5, 8, 10], [6, 7, 12, 9], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]);
+    forma(H, [[4, 7, 12], [5, 7, 5], [5, 14, 4], [6, 7, 3], [6, 15, 2], [7, 7, 1, 2], [7, 18, 1, 2]]); for (const [a, b] of [[7, 3], [11, 1], [15, 2], [18, 4], [5, 6], [19, 7], [4, 9], [9, 4], [14, 4]]) { r(H[1], a, b, 2, 1); r(H[2], a + 1, b + 1, 2, 1) }   // cabelo ondulado e bagunçado
+    olhos(r, par, '#5f8f9c', pisca, H[2]); nariz(r, P); r(P[2], 9, 14); r(P[2], 16, 14); r('#d9ab86', 8, 16, 10, 1); r('#d9ab86', 9, 17, 8, 1); boca(r, canta, '#b5655a') });
+  mic(k, x, y, 'brendan', canta, cabeca); if (aceno >= 0) mao(k, x + 1, y + 30 - aceno, 'brendan'); else mao(k, x + 1, y + 30, 'brendan');
+}
+/* Meg Mills (Turnstile) */
+function meg(k, x, y, { passo = 0, aceno = -1, cabeca = 0, pisca = false } = {}) {
+  const P = PELE.meg, H = ['#f3dc92', '#fff6cf', '#c2a252'];
+  tela(k, `megC${passo}`, x, y, ({ r, forma, par }) => {
+    for (const [a, p] of [[8, 1], [14, 2]]) { const h = passo === p ? 1 : 0; forma(P, [[34, a, 4, 4]]); forma(['#b5533a', '#e88a68', '#742c1c'], [[37 - h, a, 4, 4], [41 - h, a - (a < 13 ? 1 : 0), 5, 3]]); r('#ffd9a8', a + 1, 38 - h, 2, 1); r('#ffd9a8', a + 1, 40 - h, 1, 1) }   // bota de caubói
+      forma(P, [[18, 10, 6, 4], [20, 6, 14, 2], [22, 4, 3, 5], [22, 19, 3, 5]]); forma(['#f7eef2', '#ffffff', '#cdbccb'], [[21, 7, 12, 6], [27, 8, 10, 2]]); r(P[0], 10, 21, 6, 1); for (const [a, b] of [[8, 23], [11, 24], [15, 23], [9, 26], [14, 27], [17, 25]]) { r('#ff86b8', a, b); r('#7fbf8a', a + 1, b + 1) }
+      forma(['#d9a3c4', '#ffd3ea', '#a86a94'], [[29, 7, 12, 2], [31, 6, 14, 2], [33, 5, 16, 3]]); for (let i = 0; i < 8; i++) r(i % 2 ? '#ffe9f4' : '#a86a94', 5 + i * 2, 35, 2, 1); r('#ffe9f4', 6, 32, 14, 1); });   // blusa de florzinha e saia de babado
+  tela(k, `megH${+pisca}`, x, y + cabeca, ({ r, forma, par }) => {
+    forma(H, [[0, 9, 8], [1, 7, 12], [2, 5, 16], [3, 4, 18, 7], [10, 4, 3, 6], [10, 19, 3, 6], [16, 4, 2, 3], [16, 20, 2, 3], [19, 4, 1, 3], [19, 21, 1, 3]]);
+    forma(P, [[6, 8, 10], [7, 7, 12, 8], [15, 7, 12], [16, 8, 10, 2], [18, 10, 6]]);
+    forma(H, [[5, 7, 5], [5, 14, 5], [6, 7, 3], [6, 16, 3], [7, 7, 2, 2], [7, 17, 2, 2], [9, 7, 1, 2], [9, 18, 1, 2]]); r(H[2], 13, 0, 1, 5);   // franja reta ou repartida
+    for (const [a, b, h] of [[5, 6, 8], [20, 7, 8], [9, 1, 3], [16, 1, 3]]) r(H[1], a, b, 1, h);
+    par(m => { r('#b08d4a', m(7, 4), 9, 4, 1); if (pisca) r('#3a1a20', m(7, 4), 12, 4, 1); else { r('#1b1230', m(7, 4), 10, 4, 1); r('#fff', m(7, 4), 11, 4, 2); r('#5b9bd0', m(8, 2), 11, 2, 2); r('#1b1230', m(9), 11) } r('#ff9fa8', m(6, 3), 14, 3, 1) }); nariz(r, P); r('#cf3f5e', 10, 15); r('#cf3f5e', 15, 15); r('#cf3f5e', 11, 16, 4, 1); r('#f08aa0', 12, 17, 2, 1) });
+  guitarraDe(k, x, y + 1, 'meg', GUITA.meg); toque(k, x, y + 1, 'meg', aceno);
+}

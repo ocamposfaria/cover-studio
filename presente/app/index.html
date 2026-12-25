@@ -75,7 +75,7 @@ function inicio() {
   if (atual) app('parar'); if (ligada || preparando) app('desligar'); atual = null; if ($('presente').hidden) Som.musica(true);
   const p = $('painel'); p.replaceChildren(
     el('h1', { textContent: DADOS.para ? `feliz natal, ${DADOS.para}!` : 'Feliz Natal!' }));
-  p.append(el('p', { className:'fraco', style:'margin-top:8px', textContent:'Cada bolinha da árvore é uma música para você tocar. Quando aprender uma, marque e ela acende.' }),
+  p.append(el('p', { className:'fraco', style:'margin-top:8px', textContent:'Cada bolinha da árvore é uma música para você tocar, e cada cor é um artista. Quando aprender uma, marque e ela acende.' }),
     el('p', { style:'margin-top:8px', textContent:`${sabe.size} de ${M.length} acesas` }),
     el('div', { className:'linha', style:'margin-top:14px' },
       el('button', { className:'botao', textContent:'Como começar', onclick:() => tutorial(0) }),
@@ -85,9 +85,8 @@ function inicio() {
   p.scrollTop = 0;
 }
 function espiar(i) {
-  const e = $('espia'); if (!e) return; const m = M[i];
-  e.replaceChildren(...(m ? [el('h1', { textContent:m.musica }), el('p', { className:'linha', style:'gap:0' }, bola(m), m.artista), el('p', { className:'fraco', textContent:m.afinacao.split(':')[0] + (sabe.has(m.id) ? ' · ★ você já sabe' : '') })]
-    : [el('p', { className:'fraco', textContent:'Passe o mouse pela árvore e clique numa bolinha. Cada cor é um artista.' })]));
+  const e = $('espia'); if (!e) return; const m = M[i]; e.style.visibility = m ? '' : 'hidden'; if (!m) return;
+  e.replaceChildren(el('h1', { textContent:m.musica }), el('p', { className:'linha', style:'gap:0' }, bola(m), m.artista), el('p', { className:'fraco', textContent:m.afinacao.split(':')[0] + (sabe.has(m.id) ? ' · ★ você já sabe' : '') }));
 }
 function abrir(m) {
   if (atual === m) return $('painel').scrollTop = 0;
@@ -319,7 +318,9 @@ const CORACAO = ['.XX.XX.','XXXXXXX','.XXXXX.','..XXX..','...X...'];
 const DORME = 340, ANDA = 14;   // soneca do labubu; passos da ratinha até sair da tela
 const zzz = (k, X, Y, t, desde) => { for (let i = 0; i < 3; i++) { const a = (t + i * 22) % 66, z = a > 34 ? 6 : a > 14 ? 5 : 4, x = Math.round(X - a * .16 + Math.sin(a / 7) * 2), y = Math.round(Y - a * .5); if (desde > i * 22 && a < 62) { k.globalAlpha = a > 48 ? .5 : 1; R('#e3d6ff', x, y, z, 1, k); R('#e3d6ff', x, y + z - 1, z, 1, k); for (let d = 1; d < z - 1; d++) R('#e3d6ff', x + z - 1 - d, y + d, 1, 1, k); k.globalAlpha = 1 } } };
 // quem aparece na cena quando a música é da banda: [desenho, x, y, lado de onde vem]
-const VISITAS = { 'Queens of the Stone Age':[[josh, 16, 158, -1], [shuman, 149, 163, 1]], 'Nine Inch Nails':[[trent, 151, 160, 1]], 'Charli xcx':[[charli, 151, 157, 1]], 'Florence and the Machine':[[florence, 153, 158, 1]], 'Chelsea Wolfe':[[chelsea, 149, 158, 1]], 'David Bowie':[[bowie, 151, 158, 1]], 'Nirvana':[[kurt, 153, 160, 1]] };
+const VISITAS = { 'Queens of the Stone Age':[[josh, 16, 158, -1], [shuman, 149, 163, 1]], 'Nine Inch Nails':[[trent, 151, 160, 1]], 'Charli xcx':[[charli, 151, 157, 1]], 'Florence and the Machine':[[florence, 153, 158, 1]], 'Chelsea Wolfe':[[chelsea, 149, 158, 1]], 'David Bowie':[[bowie, 151, 158, 1]], 'Nirvana':[[kurt, 153, 160, 1]],
+  'Fontaines D.C.':[[grian, 16, 160, -1], [carlos, 149, 161, 1]], 'Fiona Apple':[[fiona, 151, 160, 1]], 'Black Sabbath':[[ozzy, 18, 160, -1], [iommi, 149, 160, 1]], 'Megadeth':[[dave, 151, 160, 1]],
+  'Sepultura':[[max, 14, 160, -1], [andreas, 149, 160, 1]], 'Turnstile':[[brendan, 16, 160, -1], [meg, 149, 160, 1]] };
 const ENTRA = 26; let visita = 0, visitante = null;   // quadros que a visita leva para entrar em cena
 let balao = null;   // onde está o balão agora: ele tampa o mouse
 function fala(k, x, y, linhas) { // balão com letrinhas de pixel; x, y = ponta do balão
@@ -565,7 +566,7 @@ function gato(e) {
 }
 // casal: o mouse em cima abre as ações
 // 'fone' (dividir o fone) continua pronto no código, só saiu do menu
-for (const [nome, texto] of [['beijo', '♥ beijinho'], ['pum', 'pum!'], ['mordida', 'mordidinha'], ['metal', 'bater cabeça'], ['dueto', 'dueto'], ['sorriso', 'sorrisão'], ['voo', 'morceguinha'], ['queijo', 'queijo!']]) $('acoes').append(el('button', { textContent:texto, onclick:() => { if (fantasia) { fila = nome; fantasia.tchau = true } else if (!ato) ato = { nome, t:0 }; $('acoes').hidden = true } }));
+for (const [nome, texto] of [['beijo', '♥ beijinho'], ['pum', 'barulho de pum'], ['mordida', 'mordidinha'], ['metal', 'bater cabeça'], ['dueto', 'dueto'], ['sorriso', 'sorrisão'], ['voo', 'morceguinha'], ['queijo', 'queijo!']]) $('acoes').append(el('button', { textContent:texto, onclick:() => { if (fantasia) { fila = nome; fantasia.tchau = true } else if (!ato) ato = { nome, t:0 }; $('acoes').hidden = true } }));
 $('acoes').onmouseenter = () => clearTimeout(someAcoes); $('acoes').onmouseleave = () => fechaAcoes();
 function fechaAcoes() { clearTimeout(someAcoes); someAcoes = setTimeout(() => $('acoes').hidden = true, 450) }
 function dupla(e) {
