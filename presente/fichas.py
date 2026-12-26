@@ -93,6 +93,14 @@ def cadeia(timbres) -> list:
     return elos
 
 
+def montado(nome: str) -> bool:
+    """O projeto do GarageBand já tem a música e os timbres, ou ainda é a cópia do modelo?"""
+    dado = "Alternatives/000/ProjectData"
+    modelo = (AQUI.parent / "templates/cover.band" / dado).read_bytes()
+    projetos = (Path.home() / "Music/Covers" / nome / "garageband project").glob("*.band")
+    return any((p / dado).read_bytes() != modelo and b"oEY1" in (p / dado).read_bytes() for p in projetos)
+
+
 def cap(parte: str) -> str:
     return " ".join(SIGLAS.get(p, p if any(c.isupper() for c in p) or (i and p in MINUSCULAS)
                                else p[:1].upper() + p[1:]) for i, p in enumerate(parte.split()))
@@ -121,7 +129,7 @@ def main() -> int:
         if any("ligar Normalize" in a for _, a in timbres):
             notas.append("Ligue o Normalize: esta captura é baixa.")
         dados.append({"id": nome, "artista": cap(artista), "musica": cap(musica),
-                      "afinacao": afin, "confirmada": ok, "dica": dica, "notas": notas, "cadeia": cadeia(timbres),
+                      "afinacao": afin, "confirmada": ok, "dica": dica, "notas": notas, "cadeia": cadeia(timbres), "montado": montado(nome),
                       "timbres": [{"tipo": a[0], "arquivo": f"{p}/{a}"} for p, a in timbres]})
     js = json.dumps({"para": PARA, "recado": RECADO, "de": DE, "musicas": dados}, ensure_ascii=False, indent=1)
     (AQUI / "app" / "dados.js").write_text(f"const DADOS = {js};\n", encoding="utf-8")

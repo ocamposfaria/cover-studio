@@ -29,4 +29,8 @@ while IFS= read -r c; do
     for s in drums bass vocals piano other; do rm -f "$KIT/Covers/$c/song and stems/stems/$s.wav"; done
   fi
 done < "$AQUI/covers.txt"
+# tamanho de cada arquivo, para o instalador saber se o kit chegou inteiro
+rm -f "$KIT/lista.txt"; find "$KIT" -name .DS_Store -delete
+(cd "$KIT" && find Covers NAM plugins "Feliz Natal.zip" -type f -exec stat -f '%z%t%N' {} +) > "$KIT/lista.txt.novo"
+mv "$KIT/lista.txt.novo" "$KIT/lista.txt"
 du -sh "$KIT"

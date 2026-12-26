@@ -9,6 +9,11 @@ INSTALAR (uma vez só)
 
 Se o Mac bloquear o instalador ou um plugin: Ajustes do Sistema >
 Privacidade e Segurança > role até o fim > "Abrir Mesmo Assim".
+Se nem assim abrir: abra o app Terminal, digite bash e um espaço,
+arraste o "instalar.command" para a janela e aperte Enter.
+
+Se o Mac pedir para o Terminal acessar a pasta, clique em Permitir.
+Na primeira vez que ligar a guitarra, permita o microfone.
 
 LIGAR A GUITARRA
 1. Conecte a interface no Mac e a guitarra na entrada INST 2.
@@ -29,8 +34,11 @@ afinação e os timbres, tocar junto e abrir o projeto no GarageBand.
 No app a guitarra toca sem o GarageBand: clique em Ligar guitarra. Se não
 sair som, veja a aba Som > Entrada da interface e escolha 2 · INST.
 
-Se o projeto abrir sem a música, clique em "ver arquivos" no app e
-arraste o no_guitar.wav para dentro do GarageBand.
+PROJETOS DO GARAGEBAND
+Vêm montados: In Bloom, Sappy, My God Is the Sun e BLACKOUT.
+Os outros vêm com a trilha de guitarra pronta, para você montar: clique
+em "ver arquivos" no app, arraste o no_guitar.wav para o GarageBand e
+carregue os timbres da música, como explicado abaixo.
 
 Os arquivos ficam em Música > Covers.
 
@@ -43,8 +51,8 @@ NeuralAmpModeler e carregue:
 Se o nome disser "FULL RIG (no IR)", não precisa carregar a caixa.
 
 Quer procurar timbres novos? Use o plugin TONE3000: crie uma conta
-grátis e busque dentro dele. Os projetos prontos não precisam dele, usam
-o NeuralAmpModeler. Alguns timbres baixados do site só abrem no TONE3000.
+grátis e busque dentro dele. Os projetos montados não precisam dele,
+usam o NeuralAmpModeler. Alguns timbres baixados do site só abrem no TONE3000.
 
 O Doubler (Audio Units > Cover Studio) faz uma guitarra soar como duas.
 Ele vai no último espaço da trilha.

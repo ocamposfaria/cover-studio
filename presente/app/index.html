@@ -147,7 +147,7 @@ function abrir(m) {
       el('div', { className:'linha', style:'margin:10px 0' },
         el('button', { className:'botao sec', textContent:'Abrir no GarageBand', onclick:() => { app('projeto', { id:m.id }); aviso('Abrindo o GarageBand…') } }),
         el('button', { className:'link', textContent:'ver arquivos', onclick:() => app('mostrar', { id:m.id }) })),
-      ...['O projeto usa o timbre original, sem as trocas feitas aqui.', ...m.notas].map(n => el('p', { className:'fraco', style:'font-size:12px', textContent:n }))));
+      ...[m.montado ? 'O projeto já vem montado, com o timbre original.' : 'O projeto vem com a trilha de guitarra pronta. Para montar: em “ver arquivos”, arraste o no_guitar.wav para o GarageBand e carregue no NeuralAmpModeler os timbres da aba Som.', ...m.notas].map(n => el('p', { className:'fraco', style:'font-size:12px', textContent:n }))));
   tabs.tocar.parentNode.setAttribute('role', 'tablist'); mostra(aba); aberto = ''; mostraTimbres(); app('knobs', { valor:valores(m) });
   rotulo(m); rotLaco(); escolher(entrada, false); guitarraLigada(ligada, qual); if (espera) { preparando = true; $('ligar').textContent = 'Preparando…' } p.scrollTop = 0;
 }
