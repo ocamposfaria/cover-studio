@@ -89,12 +89,12 @@ const Maquina = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = Math.hypot((x - W / 2) / (W * .62), (y - H * .47) / (H * .46)), l = (1 - d) * 5.6 + BAYER[(y & 3) * 4 + (x & 3)]; fundoPix[y * W + x] = C[Math.max(0, Math.min(5, Math.round(l)))] }
     for (let i = 0; i < 70; i++) { const x = Math.floor(rnd(i + 5) * W), y = Math.floor(rnd(i + 90) * H); if (Math.hypot((x - W / 2) / W, (y - H / 2) / H) > .36) fundoPix[y * W + x] = cor32(i % 3 ? '#8f7fc0' : '#ffffff') }
   }
-  function desenha() {
+  function desenha(sombra = true) {
     const s = Math.sin, c = Math.cos, cy = c(yaw), sy = s(yaw), cp = c(pit), sp = s(pit), D = 560, esc = Math.min(W / 206, H / 150) * zoom * (.13 + .87 * u), ox = W / 2 + origem[0] * (1 - u), oy = H * .47 + origem[1] * (1 - u);
     const gira = (x, y, z) => { const a = x * cy + z * sy, b = -x * sy + z * cy; return [a, y * cp - b * sp, y * sp + b * cp] };
     zb.fill(0); pb.fill(0); pix.set(fundoPix); if (u < 1) for (let i = 0; i < pix.length; i++) if (BAYER[((i / W | 0) & 3) * 4 + (i % W & 3)] + .5 > u * 1.6) pix[i] = 0;
     // sombra oval no "chão"
-    if (pit > -.1) { const w = 98 * esc * (Math.abs(cy) + .65 * Math.abs(sy)) * .92, h = 9 * esc + 30 * esc * Math.max(0, sp), b = oy - py * esc + (30 * cp + 8) * esc, a0 = ox - px * esc; for (let y = Math.max(0, Math.floor(b - h)); y < Math.min(H, b + h); y++) for (let x = Math.max(0, Math.floor(a0 - w)); x < Math.min(W, a0 + w); x++) { const d = ((x - a0) / w) ** 2 + ((y - b) / h) ** 2; if (d < .75 + BAYER[(y & 3) * 4 + (x & 3)] * .5) pix[y * W + x] = 0xff3a1424 } }
+    if (sombra && pit > -.1) { const w = 98 * esc * (Math.abs(cy) + .65 * Math.abs(sy)) * .92, h = 9 * esc + 30 * esc * Math.max(0, sp), b = oy - py * esc + (30 * cp + 8) * esc, a0 = ox - px * esc; for (let y = Math.max(0, Math.floor(b - h)); y < Math.min(H, b + h); y++) for (let x = Math.max(0, Math.floor(a0 - w)); x < Math.min(W, a0 + w); x++) { const d = ((x - a0) / w) ** 2 + ((y - b) / h) ** 2; if (d < .75 + BAYER[(y & 3) * 4 + (x & 3)] * .5) pix[y * W + x] = 0xff3a1424 } }
     const lx = -.42, ly = .68, lz = .6, P = new Float32Array(12);
     for (const t of T) {
       const n = t.n, p = t.p, l = [0, 0, 0];
@@ -121,6 +121,14 @@ const Maquina = (() => {
       if (foco && pb[i] !== foco && (pb[i - 1] === foco || pb[i + 1] === foco || pb[i - W] === foco || pb[i + W] === foco)) pix[i] = ouro;
       else if (!zb[i] && (zb[i - 1] || zb[i + 1] || zb[i - W] || zb[i + W])) pix[i] = esc0 }
     k3.putImageData(im, 0, 0);
+  }
+  /* Um retrato dela com fundo transparente e `larg` pixels de largura, para a abertura do presente. */
+  function foto(larg, giro, inclina) {
+    if (!T) modelo(); const antes = [cv3, k3, W, H, im, pix, zb, pb, fundoPix, u, yaw, pit, zoom, px, py, sobre, escolhida];
+    W = Math.max(8, Math.round(larg * 206 / LARG)); H = Math.round(W * 150 / 206); const c = cv3 = document.createElement('canvas'); c.width = W; c.height = H; k3 = c.getContext('2d');
+    im = k3.createImageData(W, H); pix = new Uint32Array(im.data.buffer); zb = new Float32Array(W * H); pb = new Uint8Array(W * H); fundoPix = new Uint32Array(W * H);
+    u = zoom = 1; px = py = sobre = escolhida = 0; yaw = giro; pit = inclina; desenha(false);
+    [cv3, k3, W, H, im, pix, zb, pb, fundoPix, u, yaw, pit, zoom, px, py, sobre, escolhida] = antes; return c;
   }
   const suave = (a, b, f) => a + (b - a) * f, perto = (a, b) => { const v = 2 * Math.PI; return a + Math.round((b - a) / v) * v };
   function passo() {
@@ -166,5 +174,5 @@ const Maquina = (() => {
     c.onwheel = e => { e.preventDefault(); if (u < 1) return; if (alvo) { zoom = alvo.zoom; px = alvo.px; py = alvo.py; alvo = null } solta = false; zoom = Math.max(.7, Math.min(2.6, zoom * Math.exp(-e.deltaY * .003))) };
     addEventListener('resize', () => rel && medir()); addEventListener('keydown', e => { if (rel && e.key === 'Escape') inicio() });
   }
-  return { LETRA, abre, fecha, prepara, mira, get aberta() { return !!rel } };
+  return { LETRA, foto, abre, fecha, prepara, mira, get aberta() { return !!rel } };
 })();

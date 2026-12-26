@@ -24,21 +24,25 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         NSApp.mainMenu = menu
 
         let cfg = WKWebViewConfiguration()
+        let knobs = String(data: try! JSONSerialization.data(withJSONObject: UserDefaults.standard.dictionary(forKey: "knobs") as? [String: [String: Double]] ?? [:]), encoding: .utf8)!
         let known = UserDefaults.standard.stringArray(forKey: "aprendidas") ?? []
         let json = String(data: try! JSONSerialization.data(withJSONObject: known), encoding: .utf8)!
+        let trocas = String(data: try! JSONSerialization.data(withJSONObject: UserDefaults.standard.dictionary(forKey: "trocas") as? [String: [String: String]] ?? [:]), encoding: .utf8)!
         cfg.userContentController.addUserScript(WKUserScript(
-            source: "window.APRENDIDAS = \(json); window.MUDO = \(env["KIT_SNAP"] != nil || UserDefaults.standard.bool(forKey: "mudo")); window.JA_ABRIU = \(UserDefaults.standard.bool(forKey: "abriu"));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            source: "window.APRENDIDAS = \(json); window.TROCAS = \(trocas); window.KNOBS = \(knobs); window.MUDO = \(env["KIT_SNAP"] != nil || UserDefaults.standard.bool(forKey: "mudo")); window.ENTRADA = \(UserDefaults.standard.integer(forKey: "entrada")); window.GATE = \(UserDefaults.standard.object(forKey: "gate") as? Float ?? -65); window.JA_ABRIU = \(UserDefaults.standard.bool(forKey: "abriu"));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.userContentController.add(self, name: "app")
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1120, height: 720), configuration: cfg)
         web.navigationDelegate = self
         window = NSWindow(contentRect: web.frame, styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        amp.afinador = { [weak self] hz, nivel in self?.js("ouvindo", [hz, nivel]) }
-        amp.caiu = { [weak self] in
+        amp.entrada = UserDefaults.standard.integer(forKey: "entrada")
+        amp.gate = UserDefaults.standard.object(forKey: "gate") as? Float ?? amp.gate
+        amp.afinador = { [weak self] hz, e1, e2, s in self?.js("ouvindo", [hz, e1, e2, s]) }
+        amp.caiu = { [weak self] motivo in
             self?.saida = nil
             self?.js("guitarraLigada", [false, ""])
-            self?.js("aviso", ["A interface foi desconectada."])
+            self?.js("aviso", [motivo])
         }
         window.title = "Feliz Natal!"
         window.minSize = NSSize(width: 940, height: 620)
@@ -117,6 +121,17 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "desligar":
             amp.desligar(); saida = nil; js("guitarraLigada", [false, ""])
         case "volume": amp.volume = Float(b["db"] as? Double ?? 0)
+        case "entrada":
+            amp.entrada = b["valor"] as? Int ?? 0
+            UserDefaults.standard.set(amp.entrada, forKey: "entrada")
+        case "timbres": js("chegaramTimbres", [timbres()])
+        case "trocas": UserDefaults.standard.set(b["valor"] as? [String: [String: String]] ?? [:], forKey: "trocas")
+        case "knobs":   // os da música aberta; "todos" guarda os de cada música
+            amp.knobs = (b["valor"] as? [String: Double] ?? [:]).mapValues { Float($0) }
+            if let t = b["todos"] as? [String: [String: Double]] { UserDefaults.standard.set(t, forKey: "knobs") }
+        case "gate":
+            amp.gate = Float(b["db"] as? Double ?? -65)
+            UserDefaults.standard.set(amp.gate, forKey: "gate")
         case "tab":
             var u = URLComponents(string: "https://www.songsterr.com/")!
             u.queryItems = [URLQueryItem(name: "pattern", value: b["busca"] as? String)]
@@ -127,6 +142,13 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             UserDefaults.standard.set(b["lista"] as? [String] ?? [], forKey: "aprendidas")
         default: break
         }
+    }
+
+    /// Todos os pedais, amps e caixas de Música/NAM. As capturas da pasta "plugin TONE3000" não abrem no NeuralAmpModeler.
+    func timbres() -> [String] {
+        let raiz = music.appendingPathComponent("NAM")
+        let todos = FileManager.default.enumerator(atPath: raiz.path)?.compactMap { $0 as? String } ?? []
+        return todos.filter { ($0.hasSuffix(".nam") || $0.hasSuffix(".wav")) && !$0.contains("/plugin TONE3000/") }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     func ligarGuitarra(_ id: String, _ elos: [Elo], _ stem: URL) {

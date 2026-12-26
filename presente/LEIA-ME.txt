@@ -16,13 +16,18 @@ LIGAR A GUITARRA
    interface em "Dispositivo de Entrada" e em "Dispositivo de Saída".
 3. Ligue o fone na interface, com o OUTPUT baixo no começo e o botão
    DIRECT MONITOR solto.
-4. Na trilha de guitarra, ligue o monitoramento (ícone de ondas).
-5. Ajuste o GAIN 2 na interface: toque forte e baixe se acender vermelho.
+4. Na trilha de guitarra, abra os Smart Controls (tecla B) e, em
+   "Entrada", escolha a Entrada 2. Os projetos podem vir na Entrada 1.
+5. Na mesma trilha, ligue o monitoramento (ícone de ondas).
+6. Ajuste o GAIN 2 na interface: toque forte e baixe se acender vermelho.
 
 TOCAR
 Abra o app Feliz Natal, em Aplicativos (ele abre sozinho no fim da
 instalação). Cada bolinha da árvore é uma música: clique para ver a
 afinação e os timbres, tocar junto e abrir o projeto no GarageBand.
+
+No app a guitarra toca sem o GarageBand: clique em Ligar guitarra. Se não
+sair som, veja a aba Som > Entrada da interface e escolha 2 · INST.
 
 Se o projeto abrir sem a música, clique em "ver arquivos" no app e
 arraste o no_guitar.wav para dentro do GarageBand.

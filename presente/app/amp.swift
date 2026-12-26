@@ -8,12 +8,13 @@ struct Interface { let id: AudioDeviceID; let uid: String; let nome: String; var
 func codigo(_ s: String) -> OSType { s.utf8.reduce(0) { $0 << 8 | OSType($1) } }
 let NAM_AU = AudioComponentDescription(componentType: codigo("aufx"), componentSubType: codigo("1YEo"),
                                        componentManufacturer: codigo("SDAa"), componentFlags: 0, componentFlagsMask: 0)
-let P_GATE: AUParameterAddress = 1, P_OUTPUT: AUParameterAddress = 5
+let P_GATE: AUParameterAddress = 1, P_OUTPUT: AUParameterAddress = 5, P_GATE_LIGADO: AUParameterAddress = 6
 
 final class Amp {
     private var engine: AVAudioEngine?
+    private var emUso: [AnyObject] = []                   // memória que a interface lê e escreve por ponteiro
     private var niveis: [String: Float] = [:]
-    private var ultimo: AVAudioUnit?
+    private var primeiro: AVAudioUnit?, ultimo: AVAudioUnit?
     private var pedido = 0
     private var proc: AudioDeviceIOProcID?
     private var ativo: AudioDeviceID = 0
@@ -22,10 +23,18 @@ final class Amp {
     private let anel: UnsafeMutablePointer<Float> = { let p = UnsafeMutablePointer<Float>.allocate(capacity: TAM); p.initialize(repeating: 0, count: TAM); return p }()
     private let conta: UnsafeMutablePointer<Int> = { let p = UnsafeMutablePointer<Int>.allocate(capacity: 1); p.initialize(to: 0); return p }()
     private var agregado: AudioDeviceID = 0
+    private let escolha: UnsafeMutablePointer<Int> = { let p = UnsafeMutablePointer<Int>.allocate(capacity: 1); p.initialize(to: 0); return p }()
+    private let picos: UnsafeMutablePointer<Float> = { let p = UnsafeMutablePointer<Float>.allocate(capacity: 3); p.initialize(repeating: 0, count: 3); return p }()   // entradas 1 e 2, saída
+    private let falhas: UnsafeMutablePointer<Int> = { let p = UnsafeMutablePointer<Int>.allocate(capacity: 1); p.initialize(to: 0); return p }()   // blocos seguidos sem som do amp
+    var entrada: Int { get { escolha.pointee } set { escolha.pointee = (0...2).contains(newValue) ? newValue : 0 } }   // 0 = as duas, 1 ou 2 = só ela
     var volume: Float = 0 { didSet { aplicaVolume() } }   // dB
+    static let GATE_MIN: Float = -90                      // no mínimo, desligado
+    var gate: Float = -65 { didSet { aplicaGate() } }     // dB
+    var knobs: [String: Float] = [:] { didSet { aplicaKnobs() } }   // ganho em dB; graves, medios, agudos 0..10; delay, reverb 0..100
+    private var delay: AVAudioUnitDelay?, reverb: AVAudioUnitReverb?
     private var nivel: Float = 0
-    var afinador: ((Double, Float) -> Void)?              // Hz (0 = sem nota), nível de entrada 0..1
-    var caiu: (() -> Void)?
+    var afinador: ((Double, Float, Float, Float) -> Void)?   // Hz (0 = sem nota), nível 0..1 das entradas 1 e 2 e da saída
+    var caiu: ((String) -> Void)?
 
     // MARK: dispositivos
     private static func addr(_ s: AudioObjectPropertySelector, _ e: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
@@ -84,12 +93,36 @@ final class Amp {
         return cabeca + str(e.nam) + str(e.ir) + d[o...]
     }
 
+    /// O NAM 0.7.13 só aceita caixa mono em WAV simples (16/24 bits, ou 32 em float); 32 bits inteiro sai mudo
+    /// e "extensible" ou estéreo é ignorado. Nesses casos, entrega uma cópia mono em 24 bits.
+    static func caixa(_ ir: String) -> String {
+        guard !ir.isEmpty, let d = FileManager.default.contents(atPath: ir), d.count > 44 else { return ir }
+        func u(_ i: Int, _ n: Int) -> Int { (0..<n).reduce(0) { $0 | Int(d[i + $1]) << (8 * $1) } }
+        var o = 12
+        while o + 24 <= d.count, d[o..<o + 4] != Data("fmt ".utf8) { let t = u(o + 4, 4); o += 8 + t + t % 2 }
+        guard o + 24 <= d.count else { return ir }
+        let tipo = u(o + 8, 2), canais = u(o + 10, 2), bits = u(o + 22, 2)
+        if canais == 1, (tipo == 1 && (bits == 16 || bits == 24)) || (tipo == 3 && bits == 32) { return ir }
+        guard let f = try? AVAudioFile(forReading: URL(fileURLWithPath: ir)), f.length > 0,
+              let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)),
+              (try? f.read(into: b)) != nil, let x = b.floatChannelData?[0] else { return ir }
+        let n = Int(b.frameLength), sr = Int(f.processingFormat.sampleRate)
+        func le(_ v: Int, _ k: Int) -> Data { Data((0..<k).map { UInt8(truncatingIfNeeded: v >> (8 * $0)) }) }
+        var w = Data("RIFF".utf8) + le(36 + n * 3 + n % 2, 4) + Data("WAVEfmt ".utf8) + le(16, 4) + le(1, 2) + le(1, 2)
+        w += le(sr, 4) + le(sr * 3, 4) + le(3, 2) + le(24, 2) + Data("data".utf8) + le(n * 3, 4)
+        let pico = (0..<n).reduce(Float(0)) { max($0, abs(x[$1])) }, ganho: Float = pico > 0 && pico < 0.1 ? 0.97 / pico : 1   // caixa gravada baixa demais
+        for i in 0..<n { w += le(Int(max(-1, min(0.9999999, x[i] * ganho)) * 8388608), 3) }
+        if n % 2 == 1 { w.append(0) }
+        let novo = NSTemporaryDirectory() + "feliz-natal \(abs(ir.hashValue)).wav"
+        return FileManager.default.createFile(atPath: novo, contents: w) ? novo : ir
+    }
+
     private static func carregar(_ elos: [Elo], _ feitos: [AVAudioUnit] = [], _ fim: @escaping ([AVAudioUnit]?) -> Void) {
         guard feitos.count < elos.count else { return fim(feitos) }
         AVAudioUnit.instantiate(with: NAM_AU, options: []) { au, _ in
             DispatchQueue.main.async {
                 guard let au = au, var st = au.auAudioUnit.fullState, let d = st["data"] as? Data,
-                      let novo = estado(d, elos[feitos.count]) else { return fim(nil) }
+                      let novo = estado(d, Elo(nam: elos[feitos.count].nam, ir: caixa(elos[feitos.count].ir))) else { return fim(nil) }
                 st["data"] = novo
                 au.auAudioUnit.fullState = st
                 carregar(elos, feitos + [au], fim)
@@ -104,6 +137,25 @@ final class Amp {
         for au in aus { e.attach(au); e.connect(antes, to: au, format: f); antes = au }
         e.connect(antes, to: e.mainMixerNode, format: f)
     }
+
+    /// Ao vivo: os NAM em mono, depois delay e reverb em estéreo.
+    private static func ligarComEfeitos(_ e: AVAudioEngine, _ origem: AVAudioNode, _ aus: [AVAudioUnit], _ mono: AVAudioFormat, _ estereo: AVAudioFormat) -> (AVAudioUnitDelay, AVAudioUnitReverb) {
+        let m = AVAudioMixerNode(), d = AVAudioUnitDelay(), r = AVAudioUnitReverb()
+        var antes = origem
+        for au in aus { e.attach(au); e.connect(antes, to: au, format: mono); antes = au }
+        e.attach(m); e.attach(d); e.attach(r)
+        e.connect(antes, to: m, format: mono); e.connect(m, to: d, format: estereo); e.connect(d, to: r, format: estereo)
+        e.connect(r, to: e.mainMixerNode, format: estereo)
+        d.delayTime = 0.38; d.feedback = 32; d.lowPassCutoff = 5000; r.loadFactoryPreset(.plate)
+        return (d, r)
+    }
+    private static func aplica(_ k: [String: Float], _ amp: AVAudioUnit, _ d: AVAudioUnitDelay, _ r: AVAudioUnitReverb) {
+        param(amp, 0, min(20, max(-20, k["ganho"] ?? 0)))
+        for (i, n) in ["graves", "medios", "agudos"].enumerated() { param(amp, AUParameterAddress(2 + i), min(10, max(0, k[n] ?? 5))) }
+        let dl = k["delay"] ?? 0, rv = k["reverb"] ?? 0
+        d.wetDryMix = dl * 0.5; d.bypass = dl <= 0; r.wetDryMix = rv * 0.5; r.bypass = rv <= 0   // metade: o som seco nunca some
+    }
+    private func aplicaKnobs() { if let u = ultimo, let d = delay, let r = reverb { Amp.aplica(knobs, u, d, r) } }
 
     /// Cada captura e caixa tem um volume; mede com um trecho da guitarra do disco e iguala (em dB).
     static func medir(_ elos: [Elo], _ stem: URL, _ fim: @escaping (Float?) -> Void) {
@@ -145,10 +197,11 @@ final class Amp {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if meu == s.pedido { fim(s.iniciar(aus, junto, db)) } }
             }
         }
-        if let n = niveis[id] { return seguir(n) }
+        let chave = ([id] + elos.flatMap { [$0.nam, $0.ir] }).joined(separator: "|")   // trocou o timbre, mede de novo
+        if let n = niveis[chave] { return seguir(n) }
         Amp.medir(elos, stem) { [weak self] db in
             guard let s = self, meu == s.pedido else { return }
-            if let db = db { s.niveis[id] = db }
+            if let db = db { s.niveis[chave] = db }
             seguir(db ?? 0)
         }
     }
@@ -174,57 +227,80 @@ final class Amp {
         guard sr > 0, Amp.canais(dev.id, kAudioDevicePropertyScopeInput) > 0,
               let mono = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 1),
               let ent = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: maximo),
-              let sai = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: maximo) else { return falha("A interface não está mandando som. Confira o cabo.") }
+              let estereo = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2),
+              let sai = AVAudioPCMBuffer(pcmFormat: estereo, frameCapacity: maximo) else { return falha("A interface não está mandando som. Confira o cabo.") }
         ent.frameLength = maximo; sai.frameLength = maximo
-        let e = AVAudioEngine()
+        let e = AVAudioEngine(), x = ent.floatChannelData![0], y = [sai.floatChannelData![0], sai.floatChannelData![1]]
+        // a entrada manual do AVAudioEngine recusa blocos menores que o máximo; esta fonte aceita qualquer tamanho
+        let fonte = AVAudioSourceNode(format: mono) { _, _, n, lista in
+            for b in UnsafeMutableAudioBufferListPointer(lista) { if let m = b.mData { memcpy(m, x, min(Int(n), Int(maximo)) * 4) } }
+            return noErr
+        }
         do {
-            try e.enableManualRenderingMode(.realtime, format: mono, maximumFrameCount: maximo)
-            guard e.inputNode.setManualRenderingInputPCMFormat(mono, inputBlock: { _ in ent.audioBufferList }) else { return falha("Formato de áudio não aceito.") }
-            Amp.ligar(e, e.inputNode, aus, mono)
-            Amp.param(aus[0], P_GATE, -65)
+            try e.enableManualRenderingMode(.realtime, format: estereo, maximumFrameCount: maximo)
+            e.attach(fonte)
+            (delay, reverb) = Amp.ligarComEfeitos(e, fonte, aus, mono, estereo)
             try e.start()
         } catch { return falha("O amp não iniciou: \(error.localizedDescription)") }
 
-        let processa = e.manualRenderingBlock, x = ent.floatChannelData![0], y = sai.floatChannelData![0], anel = self.anel, tam = Amp.TAM
-        let st = AudioDeviceCreateIOProcIDWithBlock(&proc, dev.id, nil) { [conta] _, entrada, _, saida, _ in
+        let listaSai = UnsafeMutableAudioBufferListPointer(sai.mutableAudioBufferList)
+        let processa = e.manualRenderingBlock, anel = self.anel, tam = Amp.TAM
+        let st = AudioDeviceCreateIOProcIDWithBlock(&proc, dev.id, nil) { [conta, escolha, picos, falhas] _, entrada, _, saida, _ in
             let ins = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: entrada)), outs = UnsafeMutableAudioBufferListPointer(saida)
             guard let o0 = outs.first, o0.mNumberChannels > 0 else { return }
             let q = min(Int(maximo), Int(o0.mDataByteSize) / 4 / Int(o0.mNumberChannels))
             for i in 0..<q { x[i] = 0 }
-            var usados = 0   // soma as entradas 1 e 2: a guitarra pode estar em qualquer uma
+            let so = escolha.pointee
+            var usados = 0   // 0 soma as entradas 1 e 2: a guitarra pode estar em qualquer uma
             for b in ins {
                 guard let d = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
                 let c = Int(b.mNumberChannels)
-                for k in 0..<c where usados < 2 { usados += 1; for i in 0..<min(q, Int(b.mDataByteSize) / 4 / c) { x[i] += d[i * c + k] } }
+                for k in 0..<c where usados < 2 {
+                    usados += 1
+                    let usa = so == 0 || so == usados
+                    var pico = picos[usados - 1]
+                    for i in 0..<min(q, Int(b.mDataByteSize) / 4 / c) { let v = d[i * c + k]; pico = max(pico, abs(v)); if usa { x[i] += v } }
+                    picos[usados - 1] = pico
+                }
             }
             var w = conta.pointee
             for i in 0..<q { anel[w % tam] = x[i]; w += 1 }
             conta.pointee = w
-            ent.mutableAudioBufferList.pointee.mBuffers.mDataByteSize = UInt32(q * 4)
-            sai.mutableAudioBufferList.pointee.mBuffers.mDataByteSize = UInt32(q * 4)
+            for i in 0..<2 { listaSai[i].mDataByteSize = UInt32(q * 4) }
             var erro: OSStatus = 0
-            let ok = processa(AVAudioFrameCount(q), sai.mutableAudioBufferList, &erro) == .success
+            let ok = processa(AVAudioFrameCount(q), listaSai.unsafeMutablePointer, &erro) == .success
+            falhas.pointee = ok ? 0 : falhas.pointee + 1
+            if ok { var p = picos[2]; for i in 0..<q { p = max(p, abs(y[0][i]), abs(y[1][i])) }; picos[2] = p }
             var feitos = 0
             for b in outs {
                 guard let d = b.mData?.assumingMemoryBound(to: Float.self) else { continue }
                 let c = Int(b.mNumberChannels)
-                for k in 0..<c { let toca = ok && feitos < 2; feitos += 1; for i in 0..<min(q, Int(b.mDataByteSize) / 4 / c) { d[i * c + k] = toca ? max(-1, min(1, y[i])) : 0 } }
+                for k in 0..<c { let toca = ok && feitos < 2, z = y[min(1, feitos)]; feitos += 1; for i in 0..<min(q, Int(b.mDataByteSize) / 4 / c) { d[i * c + k] = toca ? max(-1, min(1, z[i])) : 0 } }
             }
         }
-        engine = e
+        engine = e; emUso = [e, ent, sai, fonte] + aus
         guard st == noErr, let p = proc, AudioDeviceStart(dev.id, p) == noErr else { return falha("A interface não iniciou.") }
-        ativo = dev.id; ultimo = aus.last; nivel = db; aplicaVolume()
+        ativo = dev.id; primeiro = aus.first; ultimo = aus.last; nivel = db; aplicaVolume(); aplicaGate(); aplicaKnobs()
+        falhas.pointee = 0
         var antes = -1, parado = 0
         relogio = Timer.scheduledTimer(withTimeInterval: 0.09, repeats: true) { [weak self] _ in
             guard let s = self else { return }
             let w = s.conta.pointee
             parado = w == antes ? parado + 1 : 0; antes = w
-            if parado > 15 { s.desligar(); s.caiu?(); return }   // cabo desconectado
+            if parado > 15 { s.desligar(); s.caiu?("A interface foi desconectada."); return }   // cabo desconectado
+            if s.falhas.pointee > 700 { s.desligar(); s.caiu?("O amp parou de processar o som. Ligue a guitarra de novo."); return }
+            let p1 = min(1, s.picos[0]), p2 = min(1, s.picos[1]), ps = min(1, s.picos[2]); for i in 0..<3 { s.picos[i] = 0 }
             guard w > 4096 else { return }
             let t = (0..<4096).map { s.anel[(w - 4096 + $0) % Amp.TAM] }, pico = t.reduce(0) { max($0, abs($1)) }
-            s.afinador?(pico > 0.004 ? Amp.altura(t, sr) : 0, min(1, pico))
+            s.afinador?(pico > 0.004 ? Amp.altura(t, sr) : 0, p1, p2, ps)
         }
         return nil
+    }
+    /// Só o primeiro NAM corta o ruído; no segundo, o gate cortaria o som já distorcido.
+    private func aplicaGate() {
+        guard let u = primeiro else { return }
+        Amp.param(u, P_GATE, min(0, max(-100, gate))); Amp.param(u, P_GATE_LIGADO, gate > Amp.GATE_MIN ? 1 : 0)
+        if let s = ultimo, s !== u { Amp.param(s, P_GATE_LIGADO, 0) }
     }
     private func aplicaVolume() { if let u = ultimo { Amp.param(u, P_OUTPUT, min(40, max(-40, nivel + volume))) } }
 
@@ -233,7 +309,9 @@ final class Amp {
         relogio?.invalidate(); relogio = nil
         if let p = proc { if ativo != 0 { AudioDeviceStop(ativo, p) }; AudioDeviceDestroyIOProcID(ativo != 0 ? ativo : agregado, p) }
         proc = nil; ativo = 0
-        engine?.stop(); engine = nil; ultimo = nil
+        let velhos = emUso; emUso = []
+        if !velhos.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { withExtendedLifetime(velhos) {} } }   // solta só depois do último bloco de som
+        engine?.stop(); engine = nil; primeiro = nil; ultimo = nil; delay = nil; reverb = nil
         if agregado != 0 { AudioHardwareDestroyAggregateDevice(agregado); agregado = 0 }
     }
     var ligado: Bool { engine != nil }

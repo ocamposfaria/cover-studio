@@ -25,16 +25,29 @@ p { max-width:60ch } .fraco { color:var(--fraco) }
 .cordas button { width:46px; height:46px; text-align:center; font-weight:700; font-size:16px; background:#6b3f22; box-shadow:inset -4px -4px 0 #4a2a16, inset 4px 4px 0 #935c36 }
 .cordas button:active, .cordas .on { background:var(--ouro); color:var(--noite); box-shadow:none }
 .tag { background:var(--ouro); color:var(--noite); font-size:12px; font-weight:700; padding:1px 7px }
+[hidden] { display:none !important } .link { color:var(--fraco); text-decoration:underline } .titulo { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-top:12px } .sei { color:var(--ouro); white-space:nowrap; padding:4px 0 }
+#geral { height:6px } #sinalTexto { min-height:20px; font-size:12px; color:var(--ouro); margin-top:4px } .tempo { display:flex; gap:12px; align-items:center } .tempo span { white-space:nowrap }
+.abas { display:flex; border-bottom:4px solid var(--borda); margin:16px 0 } .abas button { padding:8px 14px; color:var(--fraco) } .abas button[aria-selected=true] { background:var(--borda); color:var(--neve); font-weight:700 }
+.botoes { display:grid; grid-template-columns:repeat(4,1fr); gap:14px 6px; margin:18px 0 } .knob { position:relative; text-align:center; cursor:grab; touch-action:none; font-size:12px; line-height:1.4 } .knob:active { cursor:grabbing } .knob b, .knob span { display:block } .knob input { position:absolute; opacity:0; pointer-events:none; inset:0 }
+.dial { display:block; position:relative; width:44px; height:44px; margin:0 auto 6px; border-radius:50%; background:#120d20; border:4px solid var(--borda); transform:rotate(var(--g)) } .dial::after { content:''; position:absolute; left:calc(50% - 2px); top:2px; width:4px; height:13px; background:var(--ouro) } .knob:focus-within .dial { border-color:var(--ouro) }
+details { margin-top:14px } summary { color:var(--fraco); cursor:pointer } .fim { border-top:2px solid var(--borda); padding-top:12px; margin-top:24px }
 .timbre { display:block; width:100%; padding:9px 12px; background:#2c234c; border-left:6px solid; margin-bottom:6px } .timbre:hover { background:var(--borda) }
+.timbre[aria-expanded=true] { margin-bottom:0; background:var(--borda) }
+.lista { background:#120d20; border-left:6px solid; margin-bottom:10px; padding:10px } .lista input { width:100%; font:inherit; color:inherit; background:var(--painel); border:2px solid var(--borda); padding:6px 10px }
+.lista div { max-height:260px; overflow-y:auto; margin-top:8px } .lista h3 { font-size:12px; color:var(--fraco); margin:10px 8px 2px } .lista div button { display:block; width:100%; padding:5px 8px; overflow-wrap:anywhere } .lista div button:hover { background:var(--borda) } .lista div button[aria-pressed=true] { background:var(--ouro); color:var(--noite); font-weight:700 }
 .timbre b { display:block; font-size:12px } .timbre span { overflow-wrap:anywhere }
 label { display:grid; grid-template-columns:92px 1fr 52px; gap:10px; align-items:center; margin-top:8px }
 input[type=range] { accent-color:var(--ouro); width:100% }
+.entradas { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; align-items:center; margin-top:12px } .entradas .medidor { margin:0 } .entradas .fora { opacity:.35 }
+.escolha { display:flex; margin-top:12px } .escolha button { padding:6px 12px; border:2px solid var(--borda); margin-right:-2px } .escolha button[aria-pressed=true] { background:var(--ouro); border-color:var(--ouro); color:var(--noite); font-weight:700 }
 .medidor { height:10px; background:#120d20; margin-top:10px } .medidor i { display:block; height:100%; width:0; background:#3ddc84 }
 #agulha { position:relative; height:26px; background:#120d20; margin-top:10px } #agulha::before { content:''; position:absolute; left:calc(50% - 14px); width:28px; height:100%; background:#2a7a48 }
 #agulha i { position:absolute; top:0; width:6px; height:100%; margin-left:-3px; background:var(--ouro); left:50%; visibility:hidden }
 #presente { position:fixed; inset:0; z-index:5; background:#120d20; display:flex; flex-direction:column; align-items:center; justify-content:center }
 #presente[hidden] { display:none }
 #presente > canvas { width:min(100vw,160vh); position:absolute; inset:0; margin:auto; cursor:pointer }
+#presente { transition:background .5s } #presente > canvas { transition:opacity .5s } #presente.cena { background:transparent } #presente.carta { background:#120d20b8 } body.abrindo #painel > * { visibility:hidden }
+#presente > #voo { inset:0 auto auto 0; margin:0; image-rendering:pixelated; pointer-events:none }
 #abra { position:absolute; bottom:12%; font-size:18px; font-weight:700; animation:pisca 1.2s steps(2,jump-none) infinite } @keyframes pisca { to { opacity:.35 } }
 #carta { position:relative; width:min(620px,88vw); max-height:88vh; overflow:auto; background:#f4ead8; color:#2b1a2e; padding:22px 36px; box-shadow:0 0 0 4px #120d20, 0 0 0 8px #a3213a, 0 0 0 12px #120d20; font-size:16px; line-height:1.65 }
 #par { width:calc(58px * var(--px,3)); max-width:174px; image-rendering:pixelated; display:block; margin:0 auto 10px }
@@ -92,77 +105,160 @@ function abrir(m) {
   if (atual === m) return $('painel').scrollTop = 0;
   if (atual && atual !== m) app('parar');
   atual = m; tocando = false; dur = 0; vol = 0; vel = 1; laco = null; agora = 0; Som.musica(false); Som.cala(); Som.fx('clica');
-  const espera = preparando; if (ligada || espera) app('guitarra', { id:m.id, cadeia:m.cadeia });
+  const espera = preparando; if (ligada || espera) app('guitarra', { id:m.id, cadeia:cadeia(m) });
   const p = $('painel'), notas = m.afinacao.match(/: ([^(]+)/)[1].trim().split(' ');
   const [nomeAf, resto] = [m.afinacao.split(':')[0], (m.afinacao.match(/\((.+)\)/) || [])[1]];
   const cordas = el('div', { className:'linha cordas' });
   alvos = hz(notas); alvos.forEach((f, i) => cordas.append(el('button', { textContent:notas[i].replace('b','♭').replace('#','♯'), title:`Ouvir a ${6 - i}ª corda`, onclick:() => corda(f) })));
   const seek = el('input', { type:'range', min:0, max:1, step:.001, value:0, id:'pos', oninput:e => app('ajustar', { pos:+e.target.value }), onpointerdown:() => segurando = true });
-  const desl = (nome, v, min, max, step, fmt, fn) => { const o = el('span', { textContent:fmt(v) });
-    return el('label', {}, nome, el('input', { type:'range', min, max, step, value:v, oninput:e => { o.textContent = fmt(+e.target.value); fn(+e.target.value) } }), o) };
+  const desl = (nome, v, min, max, step, fmt, fn, title = '') => { const o = el('span', { textContent:fmt(v) });
+    return el('label', { title }, nome, el('input', { type:'range', min, max, step, value:v, oninput:e => { o.textContent = fmt(+e.target.value); fn(+e.target.value) } }), o) };
   const pct = v => Math.round(v * 100) + '%';
+  const abas = {
+    tocar: el('section', {},
+      desl('Guitarra', 0, 0, 1, .05, pct, v => { vol = v; app('ajustar', { guitarra:v }) }, 'A guitarra do disco: 0% para você tocar no lugar dela, 100% para ouvir como é.'),
+      desl('Velocidade', 1, .5, 1, .05, pct, v => { vel = v; app('ajustar', { velocidade:v }) }),
+      el('div', { className:'linha', style:'margin-top:14px' },
+        el('button', { className:'botao sec', id:'laco', onclick:marcar }),
+        el('button', { className:'botao sec', textContent:'Procurar a tab', title:'Abre o Songsterr no navegador', onclick:() => app('tab', { busca:`${m.artista} ${m.musica}` }) })),
+      el('p', { className:'fraco', style:'margin-top:16px', textContent:m.dica })),
+    som: el('section', {}, el('div', { id:'timbres' }), el('div', { className:'botoes' }, ...KNOBS.map(k => knob(m, k))),
+      el('details', {}, el('summary', { textContent:'Entrada da interface' }),
+        el('div', { className:'escolha', id:'escolha' }, ...ENTRADAS.map((n, i) => el('button', { textContent:n, onclick:() => escolher(i) }))),
+        el('div', { className:'entradas', title:'Força do som que entra e do que sai para o fone' }, ...[1, 2, 3].flatMap(i => [el('span', { textContent:ENTRADAS[i] || 'Saída' }), el('div', { className:'medidor' }, el('i', { id:'sinal' + i }))])),
+        el('p', { id:'qual', className:'fraco', style:'font-size:12px;margin-top:6px' }))),
+    afinar: el('section', {}, m.confirmada ? '' : el('p', { style:'margin-bottom:10px' }, el('span', { className:'tag', textContent:'confira com a música' })),
+      cordas, el('div', { id:'agulha', title:'Afinador' }, el('i')), el('p', { id:'nota', style:'margin-top:6px' }),
+      resto ? el('p', { className:'fraco', style:'font-size:12px;margin-top:8px', textContent:resto[0].toUpperCase() + resto.slice(1) + '.' }) : '') };
+  const guias = { tocar:'Tocar', som:'Som', afinar:`Afinar · ${nomeAf}` };
+  const mostra = a => { aba = a; for (const k in abas) { abas[k].hidden = k !== a; tabs[k].setAttribute('aria-selected', k === a) } };
+  const tabs = Object.fromEntries(Object.keys(guias).map(k => { const b = el('button', { textContent:guias[k], onclick:() => mostra(k) }); b.setAttribute('role', 'tab'); return [k, b] }));
   p.replaceChildren(
     el('button', { className:'fraco', textContent:'◀ Voltar para a árvore', onclick:inicio }),
-    el('h1', { textContent:m.musica, style:'margin-top:12px' }),
-    el('p', { className:'linha', style:'gap:0' }, bola(m), m.artista),
+    el('div', { className:'titulo' }, el('div', {}, el('h1', { textContent:m.musica }), el('p', { className:'linha', style:'gap:0' }, bola(m), m.artista)), el('button', { className:'sei', id:'sei', onclick:() => aprender(m) })),
     el('div', { className:'linha', style:'margin-top:16px' },
-      el('button', { className:'botao', textContent:'Abrir no GarageBand', onclick:() => { app('projeto', { id:m.id }); aviso('Abrindo o GarageBand…') } }),
-      el('button', { className:'botao sec', id:'sei', onclick:() => aprender(m) })),
-    el('h2', { textContent:'Sua guitarra' }),
-    el('div', { className:'linha' },
-      el('button', { className:'botao sec', id:'ligar', onclick:() => { if (ligada) return app('desligar'); preparando = true; $('ligar').textContent = 'Preparando…'; app('guitarra', { id:m.id, cadeia:m.cadeia }) } }),
-      el('span', { id:'qual', className:'fraco' })),
-    el('div', { className:'medidor', title:'Força do sinal' }, el('i', { id:'sinal' })),
-    desl('Volume', db, -20, 12, 1, v => (v > 0 ? '+' : '') + v + ' dB', v => { db = v; app('volume', { db:v }) }),
-    el('p', { className:'fraco', style:'font-size:12px;margin-top:6px', textContent:'Conecte a interface e use fone. O timbre desta música entra sozinho, sem GarageBand.' }),
-    el('h2', { textContent:'Tocar junto' }),
-    el('div', { className:'linha' },
-      el('button', { className:'botao sec', id:'play', textContent:'▶ Tocar', onclick:() => tocando ? app('pausar') : app('tocar', { id:m.id, guitarra:vol, velocidade:vel, ...(dur ? {} : { pos:Math.min(.99, +$('pos').value) }) }) }),
-      el('span', { id:'tempo', className:'fraco', textContent:'0:00' }),
-      el('button', { className:'fraco', textContent:'ver arquivos', style:'text-decoration:underline', onclick:() => app('mostrar', { id:m.id }) })),
-    el('label', {}, 'Posição', seek, ''),
-    desl('Guitarra', 0, 0, 1, .05, pct, v => { vol = v; app('ajustar', { guitarra:v }) }),
-    desl('Velocidade', 1, .5, 1, .05, pct, v => { vel = v; app('ajustar', { velocidade:v }) }),
-    el('div', { className:'linha', style:'margin-top:10px' },
-      el('button', { className:'botao sec', id:'laco', onclick:marcar }),
-      el('button', { className:'botao sec', textContent:'Procurar a tab', title:'Abre o Songsterr no navegador', onclick:() => app('tab', { busca:`${m.artista} ${m.musica}` }) })),
-    el('p', { className:'fraco', style:'font-size:12px;margin-top:6px', textContent:'Guitarra em 0% é para você tocar em cima. Suba para ouvir como é.' }),
-    el('h2', { textContent:'Afinação' }),
-    el('p', { className:'linha', style:'margin-bottom:10px' }, nomeAf, m.confirmada ? '' : el('span', { className:'tag', textContent:'confira com a música' })),
-    cordas,
-    el('div', { id:'agulha', title:'Afinador' }, el('i')),
-    el('p', { id:'nota', style:'margin-top:4px', textContent:'Ligue a guitarra para usar o afinador.' }),
-    el('p', { className:'fraco', style:'font-size:12px;margin-top:8px', textContent:`Clique para ouvir cada corda, da mais grossa para a mais fina.${resto ? ' ' + resto[0].toUpperCase() + resto.slice(1) + '.' : ''}` }),
-    el('h2', { textContent:'Timbre (carregue no NeuralAmpModeler)' }));
-  for (const t of m.timbres) {
-    const [nome, c] = { 1:['Pedal','#ff8c42'], 2:['Amp','#e63946'], 3:['Caixa (IR)','#4cc9f0'] }[t.tipo];
-    const b = el('button', { className:'timbre', title:'Mostrar no Finder', onclick:() => app('mostrar', { arquivo:t.arquivo }) },
-      el('b', { textContent:nome }), el('span', { textContent:t.arquivo.split('/').pop().replace(/\.(nam|wav)$/, '') }));
-    b.style.borderColor = c; p.append(b);
-  }
-  for (const n of m.notas) p.append(el('p', { className:'fraco', textContent:n }));
-  p.append(el('h2', { textContent:'Dica' }), el('p', { textContent:m.dica }));
-  rotulo(m); rotLaco(); guitarraLigada(ligada, qual); if (espera) { preparando = true; $('ligar').textContent = 'Preparando…' } p.scrollTop = 0;
+      el('button', { className:'botao', id:'ligar', onclick:() => { if (ligada) return app('desligar'); preparando = true; $('ligar').textContent = 'Preparando…'; app('guitarra', { id:m.id, cadeia:cadeia(m) }) } }),
+      el('button', { className:'botao sec', id:'play', textContent:'▶ Tocar', onclick:() => tocando ? app('pausar') : app('tocar', { id:m.id, guitarra:vol, velocidade:vel, ...(dur ? {} : { pos:Math.min(.99, +$('pos').value) }) }) })),
+    el('div', { className:'medidor', id:'geral', title:'Força da sua guitarra' }, el('i', { id:'sinal0' })),
+    el('p', { id:'sinalTexto' }),
+    el('div', { className:'tempo' }, seek, el('span', { id:'tempo', className:'fraco', textContent:'0:00' })),
+    el('div', { className:'abas' }, ...Object.values(tabs)), ...Object.values(abas),
+    el('details', { className:'fim' }, el('summary', { textContent:'GarageBand e arquivos' }),
+      el('div', { className:'linha', style:'margin:10px 0' },
+        el('button', { className:'botao sec', textContent:'Abrir no GarageBand', onclick:() => { app('projeto', { id:m.id }); aviso('Abrindo o GarageBand…') } }),
+        el('button', { className:'link', textContent:'ver arquivos', onclick:() => app('mostrar', { id:m.id }) })),
+      ...['O projeto usa o timbre original, sem as trocas feitas aqui.', ...m.notas].map(n => el('p', { className:'fraco', style:'font-size:12px', textContent:n }))));
+  tabs.tocar.parentNode.setAttribute('role', 'tablist'); mostra(aba); aberto = ''; mostraTimbres(); app('knobs', { valor:valores(m) });
+  rotulo(m); rotLaco(); escolher(entrada, false); guitarraLigada(ligada, qual); if (espera) { preparando = true; $('ligar').textContent = 'Preparando…' } p.scrollTop = 0;
 }
-function rotulo(m) { $('sei').textContent = sabe.has(m.id) ? '★ Já sei tocar' : '☆ Já sei tocar' }
+/* ---------- trocar pedal, amp e caixa ---------- */
+const PECAS = { pedal:['Pedal', '#ff8c42', '/1 - ', 'Sem pedal'], amp:['Amp', '#e63946', '/2 - '], ir:['Caixa (IR)', '#4cc9f0', '/3 - ', 'Sem caixa'] };
+const trocas = window.TROCAS || {}, curto = a => a.split('/').pop().replace(/\.(nam|wav)$/, ''), completo = a => /full rig|rig completo|live rig/i.test(a);
+let arquivos = null, aberto = '', busca = '';
+const original = m => { const u = m.cadeia[m.cadeia.length - 1]; return { pedal:m.cadeia.length > 1 ? m.cadeia[0].nam : '', amp:u.nam, ir:u.ir || '' } };
+const timbre = m => ({ ...original(m), ...trocas[m.id] });
+const cadeia = m => { const t = timbre(m), a = { nam:t.amp }; if (t.ir) a.ir = t.ir; return t.pedal ? [{ nam:t.pedal }, a] : [a] };
+function trocar(m, peca, arquivo) {
+  const t = timbre(m), o = original(m); if (t[peca] === arquivo) return; t[peca] = arquivo;
+  if (peca === 'amp') {   // captura completa já tem a caixa dentro; amp sozinho precisa de uma
+    if (arquivo === o.amp) t.ir = o.ir;
+    else if (completo(arquivo)) t.ir = '';
+    else if (!t.ir) { const c = (arquivos || []).filter(a => a.includes('/3 - ')), pasta = arquivo.split('/')[0] + '/'; t.ir = o.ir || c.find(a => a.startsWith(pasta)) || c.find(a => a.includes('Marshall 1960A')) || c[0] || '' }
+  }
+  aplicaTroca(m, t);
+}
+function aplicaTroca(m, t) {
+  const o = original(m); if (Object.keys(o).every(k => o[k] === t[k])) delete trocas[m.id]; else trocas[m.id] = t;
+  app('trocas', { valor:trocas }); mostraTimbres();
+  if (ligada || preparando) { preparando = true; $('ligar').textContent = 'Preparando…'; app('guitarra', { id:m.id, cadeia:cadeia(m) }) }
+}
+function chegaramTimbres(l) { arquivos = l; if (aberto && $('opcoes')) opcoes(true) }
+function abreLista(peca) { aberto = aberto === peca ? '' : peca; busca = ''; mostraTimbres(); if (!aberto) return; app('timbres'); opcoes(true); $('busca').focus({ preventScroll:true }) }
+function mostraTimbres() {
+  const m = atual, d = $('timbres'); if (!m || !d) return; const t = timbre(m), rola = $('opcoes')?.scrollTop || 0; d.replaceChildren();
+  for (const [k, [nome, cor, , vazio]] of Object.entries(PECAS)) {
+    const b = el('button', { className:'timbre', title:'Trocar', onclick:() => abreLista(k) }, el('b', { textContent:`${nome} ${aberto === k ? '▴' : '▾'}` }),
+      el('span', { className:t[k] ? '' : 'fraco', textContent:t[k] ? curto(t[k]) : k === 'ir' && completo(t.amp) ? 'Já vem no amp' : vazio }));
+    b.setAttribute('aria-expanded', aberto === k); b.style.borderColor = cor; d.append(b);
+    if (aberto !== k) continue;
+    const l = el('div', { className:'lista' }, el('input', { id:'busca', type:'text', placeholder:'Buscar por nome ou artista', value:busca, oninput:e => { busca = e.target.value; opcoes() }, onkeydown:e => { e.stopPropagation(); if (e.key === 'Escape') abreLista(k) } }), el('div', { id:'opcoes' }));
+    l.style.borderColor = cor; d.append(l);
+  }
+  const mudou = !!trocas[m.id];
+  d.append(el('div', { className:'linha' }, ...(mudou ? [el('button', { className:'link', textContent:'voltar ao original', onclick:() => aplicaTroca(m, original(m)) })] : []),
+      el('button', { className:'link', textContent:'mostrar no Finder', onclick:() => app('mostrar', { arquivo:t.amp }) })));
+  if (aberto) { opcoes(); $('opcoes').scrollTop = rola }
+}
+function opcoes(vaiAoAtual) {
+  const m = atual, d = $('opcoes'), [, , pasta, vazio] = PECAS[aberto], t = timbre(m)[aberto], peca = aberto; if (!arquivos) return d.replaceChildren(el('p', { className:'fraco', textContent:'Procurando…' }));
+  const sem = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = sem(busca).split(/\s+/).filter(Boolean), minha = original(m).amp.split('/')[0];
+  const l = arquivos.filter(a => a.includes(pasta) && q.every(p => sem(a).includes(p))), pastas = [...new Set(l.map(a => a.split('/')[0]))].sort((a, b) => (b === minha) - (a === minha));
+  const item = (a, nome) => { const b = el('button', { textContent:nome, onclick:() => trocar(m, peca, a) }); b.setAttribute('aria-pressed', a === t); return b };
+  d.replaceChildren(...(vazio && !q.length ? [item('', vazio)] : []), ...pastas.flatMap(x => [el('h3', { textContent:x }), ...l.filter(a => a.split('/')[0] === x).map(a => item(a, curto(a)))]));
+  if (!l.length) d.append(el('p', { className:'fraco', textContent:'Nada com esse nome.' }));
+  if (vaiAoAtual) d.querySelector('[aria-pressed=true]')?.scrollIntoView({ block:'nearest' });
+}
+/* ---------- botões do amp ---------- */
+const dB = v => (v > 0 ? '+' : '') + v + ' dB', KNOBS = [   // nome, rótulo, mínimo, máximo, passo, padrão, texto
+  ['ganho', 'Ganho', -12, 12, 1, 0, dB, 'Quanto o amp distorce'], ['graves', 'Graves', 0, 10, .5, 5, String], ['medios', 'Médios', 0, 10, .5, 5, String], ['agudos', 'Agudos', 0, 10, .5, 5, String],
+  ['delay', 'Delay', 0, 100, 5, 0, v => v ? v + '%' : 'desl.', 'Eco'], ['reverb', 'Reverb', 0, 100, 5, 0, v => v ? v + '%' : 'desl.', 'Som de sala'],
+  ['gate', 'Gate', -90, -20, 1, -65, v => v <= -90 ? 'desl.' : v + ' dB', 'Corta o chiado com as cordas paradas. Se comer o fim das notas, baixe. Vale para todas as músicas.'], ['volume', 'Volume', -20, 12, 1, 0, dB]];
+const knobsDe = window.KNOBS || {}, valores = m => ({ ...knobsDe[m.id] });
+let aba = 'tocar';
+function knob(m, [k, nome, min, max, passo, padrao, fmt, title = nome]) {
+  const geral = k === 'gate' || k === 'volume', o = el('span', { className:'fraco' }), dial = el('i', { className:'dial' });
+  const i = el('input', { type:'range', min, max, step:passo, value:k === 'gate' ? gate : k === 'volume' ? db : valores(m)[k] ?? padrao });
+  const pinta = () => { o.textContent = fmt(+i.value); dial.style.setProperty('--g', -135 + 270 * (i.value - min) / (max - min) + 'deg') };
+  const muda = v => { i.value = v; v = +i.value; pinta(); if (k === 'gate') { gate = v; return app('gate', { db:v }) } if (k === 'volume') { db = v; return app('volume', { db:v }) }
+    const g = valores(m); if (v === padrao) delete g[k]; else g[k] = v; if (Object.keys(g).length) knobsDe[m.id] = g; else delete knobsDe[m.id]; app('knobs', { valor:g, todos:knobsDe }) };
+  i.oninput = () => muda(+i.value); i.setAttribute('aria-label', nome); pinta();
+  const c = el('div', { className:'knob', title:title + '. Arraste para girar; dois cliques voltam ao padrão.' }, i, dial, el('b', { textContent:nome }), o);
+  c.onpointerdown = e => { e.preventDefault(); i.focus({ preventScroll:true }); c.setPointerCapture(e.pointerId); const v = +i.value, x = e.clientX, y = e.clientY;
+    c.onpointermove = e => { const n = v + (e.clientX - x + y - e.clientY) / 160 * (max - min), a = Math.round((n - min) / passo) * passo + min; if (a !== +i.value) muda(a) } };
+  c.onpointerup = c.onpointercancel = () => c.onpointermove = null; c.ondblclick = () => muda(padrao);
+  return c;
+}
+function rotulo(m) { $('sei').textContent = sabe.has(m.id) ? '★ Já sei' : '☆ Já sei' }
 function aprender(m) { if (!tocando && !ligada) Som.fx(sabe.has(m.id) ? 'apaga' : 'acende'); if (!sabe.has(m.id)) comemora(M.indexOf(m)); sabe.has(m.id) ? sabe.delete(m.id) : sabe.add(m.id); app('aprendidas', { lista:[...sabe] }); rotulo(m) }
 let segurando = false; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => segurando = false);
 let ligada = false, preparando = false, qual = '', db = 0, laco = null, agora = 0, alvos = [], sumiu = 0;
+const ENTRADAS = ['As duas', '1 · MIC', '2 · INST'];
+let gate = window.GATE ?? -65, entrada = window.ENTRADA || 0, quieto = 0, forte = 0, folga = 0;
+function escolher(i, avisa = true) {
+  entrada = i; quieto = 0; if (avisa) app('entrada', { valor:i });
+  [...$('escolha').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  for (const k of [1, 2]) { const fora = !!i && i !== k, d = $('sinal' + k).parentNode; d.classList.toggle('fora', fora); d.previousSibling.classList.toggle('fora', fora) }
+}
+function sinais(n, sai) {   // n = nível das entradas 1 e 2; sai = o que vai para o fone
+  const usa = n.filter((_, k) => !entrada || entrada === k + 1), alto = Math.max(...usa);
+  [alto, ...n, sai].forEach((v, k) => { const s = $('sinal' + k); s.style.width = v * 100 + '%'; s.style.background = v > .95 ? '#e63946' : '#3ddc84' });
+  const outra = entrada ? n[2 - entrada] : 0; quieto = alto > .02 ? 0 : quieto + 1; if (alto > .95) forte = 1, folga = 0; else if (sai > .98) forte = 2, folga = 0; else if (forte && ++folga > 15) forte = 0;   // o aviso fica um instante na tela
+  $('sinalTexto').textContent = forte === 1 ? 'Forte demais: baixe o GAIN na interface.' : forte ? 'A saída está forte demais: baixe o Volume, na aba Som.' : quieto > 25 && outra > .02 ? `O som está chegando na entrada ${3 - entrada}. Troque em Som > Entrada da interface.` : quieto > 90 ? 'Nenhum som chegando. Toque uma corda ou confira o cabo e o GAIN.' : '';
+}
 function guitarraLigada(on, nome) {
   preparando = false; if (on && !atual) { on = false; app('desligar') }   // ficou pronta depois que ela já tinha saído da música
   ligada = on; qual = nome; if (!$('ligar')) return;
-  $('ligar').textContent = on ? 'Desligar guitarra' : 'Ligar guitarra'; $('qual').textContent = on ? nome : '';
+  $('ligar').textContent = on ? 'Desligar guitarra' : 'Ligar guitarra'; $('qual').textContent = on ? 'Ligada em: ' + nome : '';
   $('nota').textContent = on ? 'Toque uma corda solta.' : 'Ligue a guitarra para usar o afinador.';
-  if (!on) { $('sinal').style.width = 0; $('agulha').firstChild.style.visibility = 'hidden'; document.querySelectorAll('.cordas .on').forEach(b => b.classList.remove('on')) }
+  quieto = forte = 0; $('geral').style.visibility = on ? '' : 'hidden'; if (!on) { for (const k of [0, 1, 2, 3]) $('sinal' + k).style.width = 0; leituras = []; $('sinalTexto').textContent = ''; $('agulha').firstChild.style.visibility = 'hidden'; document.querySelectorAll('.cordas .on').forEach(b => b.classList.remove('on')) }
 }
-function ouvindo(f, nivel) {
-  if (!$('sinal') || !ligada) return;
-  $('sinal').style.width = nivel * 100 + '%'; $('sinal').style.background = nivel > .95 ? '#e63946' : '#3ddc84';
-  const ag = $('agulha').firstChild; if (!f) { if (++sumiu > 12) ag.style.visibility = 'hidden'; return } sumiu = 0;
+let leituras = [];
+const meio = l => [...l].sort((a, b) => a - b)[l.length >> 1], cents = (a, b) => 1200 * Math.log2(a / b);
+/* Junta as últimas leituras: sem isso o ponteiro pula no ataque da palheta e nos harmônicos. */
+function estavel(f) {
+  if (leituras.length > 2 && leituras.slice(-2).every(x => Math.abs(cents(x, meio(leituras))) > 60) && Math.abs(cents(f, leituras[leituras.length - 1])) < 60) leituras = leituras.slice(-2);   // outra corda
+  leituras.push(f); if (leituras.length > 9) leituras.shift();
+  const m = meio(leituras), perto = leituras.filter(x => Math.abs(cents(x, m)) < 40);
+  return leituras.length > 2 && perto.length * 2 > leituras.length ? perto.reduce((a, b) => a + b) / perto.length : 0;
+}
+function ouvindo(f, e1, e2, sai) {
+  if (!$('sinal1') || !ligada) return;
+  sinais([e1, e2], sai);
+  const ag = $('agulha').firstChild; if (!f) { if (++sumiu > 12) { ag.style.visibility = 'hidden'; leituras = [] } return } sumiu = 0; if (!(f = estavel(f))) return;
   const c = alvos.map(a => 1200 * Math.log2(f / a)), i = c.reduce((m, v, k) => Math.abs(v) < Math.abs(c[m]) ? k : m, 0), v = c[i];
   document.querySelectorAll('.cordas button').forEach((b, k) => b.classList.toggle('on', k === i));
   ag.style.visibility = 'visible'; ag.style.left = 50 + Math.max(-48, Math.min(48, v)) + '%';
-  $('nota').textContent = Math.abs(v) <= 5 ? 'Afinada!' : v < 0 ? 'Está grave: aperte a corda.' : 'Está aguda: solte a corda.';
+  $('nota').textContent = `${6 - i}ª corda (${document.querySelectorAll('.cordas button')[i].textContent}): ` + (Math.abs(v) <= 5 ? 'afinada!' : `${Math.round(Math.abs(v))} cents ${v < 0 ? 'grave, aperte' : 'aguda, solte'} a corda.`);
 }
 function rotLaco() { $('laco').textContent = !laco ? 'Repetir: marcar início' : laco[1] == null ? 'Repetir: marcar fim' : 'Parar de repetir' }
 function marcar() {
@@ -182,11 +278,11 @@ function andamento(t, d, on) {
 /* ---------- tutorial ---------- */
 const PASSOS = [
   ['Ligue tudo', ['Conecte a interface no Mac com o cabo USB.', 'Ligue a guitarra na entrada INST 2, na frente da interface.', 'Ligue o fone na interface, com o OUTPUT baixo. Deixe o botão DIRECT MONITOR solto.']],
-  ['Ouça o seu som', ['Escolha uma música na árvore e clique em Ligar guitarra.', 'Na primeira vez o Mac pede para usar o microfone: permita. É a sua guitarra.', 'Toque forte e gire o GAIN 2 da interface até a barra subir bem, sem ficar vermelha.']],
-  ['Afine', ['Cada música mostra a afinação dela.', 'Toque uma corda solta por vez e gire a tarraxa até o ponteiro parar no verde.', 'Clique numa corda na tela para ouvir a nota certa.']],
+  ['Ouça o seu som', ['Escolha uma música na árvore e clique em Ligar guitarra.', 'Na primeira vez o Mac pede para usar o microfone: permita. É a sua guitarra.', 'Toque forte e gire o GAIN 2 da interface até a barra verde subir bem, sem ficar vermelha.']],
+  ['Afine', ['A aba Afinar mostra a afinação de cada música.', 'Toque uma corda solta por vez e gire a tarraxa até o ponteiro parar no verde.', 'Clique numa corda na tela para ouvir a nota certa.']],
   ['Escute antes', ['Aperte Tocar e suba a Guitarra para 100% para ouvir a parte dela.', 'Clique em Procurar a tab para ver onde pôr os dedos.', 'Escolha um pedacinho só, como o riff do começo.']],
   ['Toque devagar', ['Baixe a Velocidade para 50% ou 60%.', 'Marque o início e o fim do trecho para ele repetir sozinho.', 'Saiu limpo? Suba um pouco a velocidade e repita.']],
-  ['Agora é com você', ['Volte a Guitarra para 0% e toque com a banda.', 'Aprendeu? Clique em Já sei tocar e a bolinha acende.', 'Quer gravar? Abrir no GarageBand leva você ao projeto da música.']],
+  ['Agora é com você', ['Volte a Guitarra para 0% e toque com a banda.', 'Aprendeu? Clique em ☆ Já sei e a bolinha acende.', 'Quer mudar o som? A aba Som troca o pedal, o amp e a caixa.']],
 ];
 function tutorial(i) {
   Maquina.fecha();
@@ -211,11 +307,11 @@ function tutorial(i) {
 }
 
 /* ---------- abertura ---------- */
-const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; let surgem = 99;
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; let surgem = 99, noLugar = true;   // noLugar: a interface já está embaixo da árvore
 function presente() {
   if (!$('presente').hidden) return; document.activeElement?.blur();
-  const P = $('presente'), c = el('canvas', { width:160, height:100 }), k = c.getContext('2d'), r = (cor, ...a) => R(cor, ...a, k); let n = 0, abriu = -1, fim = false;
-  Som.musica(false); P.hidden = false; P.replaceChildren(c, el('div', { id:'abra', textContent:'Clique para abrir' })); const fa = [];
+  const P = $('presente'), c = el('canvas', { width:160, height:100 }), k = c.getContext('2d'), r = (cor, ...a) => R(cor, ...a, k); let n = 0, abriu = -1;
+  Som.musica(false); P.hidden = false; P.className = ''; document.body.classList.add('abrindo'); surgem = -1; noLugar = false; Maquina.foto(40, 0, 0); P.replaceChildren(c, el('div', { id:'abra', textContent:'Clique para abrir' })); const fa = [];
   const passo = () => {
     if (abriu < 0 && n % 34 === 0 && !document.hidden) Som.fx('treme');
     r('#120d20', 0, 0, 160, 100); for (let i = 0; i < 60; i++) if (rnd(i + (n >> 3)) > .25) r('#5c659f', rnd(i) * 160, rnd(i + 50) * 100, 1, 1);
@@ -227,11 +323,28 @@ function presente() {
     if (abriu >= 0 && a < 12) for (let i = 0; i < 6; i++) fa.push([80, 42, Math.random() * 6 - 3, -Math.random() * 4 - 1, CORES[i * a % CORES.length]]);
     if (a > 1) for (let i = 0; i < 7; i++) morcego(75 + (i - 3) * a * 1.1, 38 - a * (1.1 + rnd(i) * 1.2) + Math.sin(a / 2 + i) * 3, (n + i) % 6 < 3, k, '#8b6fc4');
     for (const f of fa) { f[0] += f[2]; f[1] += f[3]; f[3] += .16; r(f[4], f[0], f[1], 2, 2) } n++;
-    if (a > 26 && !fim) { fim = true; clearInterval(t); carta(P) }
   };
   const t = setInterval(passo, 60); passo();
-  const abrePresente = () => { if (abriu < 0) { removeEventListener('keydown', tecla); Som.fx('abre'); setTimeout(() => Som.musica(true), 1200); abriu = n; $('abra').remove() } }, tecla = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrePresente() } };
+  const abrePresente = () => { if (abriu < 0) { removeEventListener('keydown', tecla); Som.fx('abre'); setTimeout(() => Som.musica(true), 1200); abriu = n; $('abra').remove(); saiDaCaixa(P, c, () => { clearInterval(t); c.remove(); P.className = 'carta'; carta(P) }) } }, tecla = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrePresente() } };
   c.onclick = $('abra').onclick = abrePresente; addEventListener('keydown', tecla);
+}
+/* A interface sai da caixa girando, cresce, e voa para o lugar dela embaixo da árvore. */
+function saiDaCaixa(P, c, pronta) {
+  const v = el('canvas', { id:'voo' }), k = v.getContext('2d'), b = c.getBoundingClientRect(), e = b.width / 320, X = b.left / e + 160, topo = b.top / e, boca = topo + 88, brilhos = []; let f = 0, n = 0, antes = performance.now();   // f anda pelo relógio: 30 por segundo em qualquer Mac
+  v.width = Math.ceil(innerWidth / e); v.height = Math.ceil(innerHeight / e); v.style.width = v.width * e + 'px'; v.style.height = v.height * e + 'px'; P.append(v);
+  const ate = (de, n) => Math.max(0, Math.min(1, (f - de) / n)), mola = x => 1 - (1 - x) ** 3, vai = (a, b, p) => a + (b - a) * p, VOA = 104;
+  const t = setInterval(() => {
+    const agora = performance.now(); f += Math.min(120, agora - antes) / 33.3; antes = agora; n++; const sobe = calmo ? 1 : mola(ate(8, 20)), cresce = calmo ? 1 : mola(ate(26, 30)), p0 = calmo ? +(f > VOA) : ate(VOA, 36), p = p0 * p0 * (3 - 2 * p0);
+    let x = X, y = vai(vai(boca + 26, boca - 18, sobe), topo + 62, cresce), l = vai(66, 172, cresce), giro = calmo ? -.35 : -.35 - 4 * Math.PI * (1 - mola(ate(8, 66))) + Math.sin(f / 13) * .1 * cresce, inclina = .24;
+    if (p) { const r = cv.getBoundingClientRect(), a = (r.left + 131 / W * r.width) / e, d = (r.top + 170.5 / H * r.height) / e; x = vai(x, a, p); y = vai(y, d, p) - Math.sin(p * Math.PI) * 34; l = vai(l, 36 / W * r.width / e, p); giro = vai(giro, 2 * Math.PI, p); inclina = vai(inclina, .06, p) }
+    k.clearRect(0, 0, v.width, v.height); k.save(); if (!cresce) { k.beginPath(); k.rect(0, 0, v.width, boca); k.clip() }   // enquanto sobe, a caixa esconde o resto dela
+    if (sobe) { const s = Maquina.foto(l, giro, inclina); k.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height * .47)) } k.restore();
+    if (!calmo && cresce && n % 2) for (let i = 0; i < (p ? 3 : 1); i++) brilhos.push([x + (Math.random() - .5) * l * 1.2, y + (Math.random() - .5) * l * .5, 14]);
+    for (const q of brilhos) { const g = q[2]-- > 7 ? 1 : 0; R(g ? '#fff' : '#ffe98a', q[0], q[1], 1, 1, k); if (g) { R('#ffe98a', q[0] - 1, q[1], 1, 1, k); R('#ffe98a', q[0] + 1, q[1], 1, 1, k); R('#ffe98a', q[0], q[1] - 1, 1, 1, k); R('#ffe98a', q[0], q[1] + 1, 1, 1, k) } q[1] += .4 } while (brilhos.length && brilhos[0][2] <= 0) brilhos.shift();
+    if (f >= VOA - 6 && P.className !== 'cena') { P.className = 'cena'; c.style.opacity = 0 }
+    if (p < 1) return; clearInterval(t); noLugar = true; v.remove(); Som.fx('acende'); if (!calmo) for (let i = 0; i < 16; i++) confete.push([131, 165, Math.random() * 4 - 2, -Math.random() * 2.4 - .6, CORES[i % CORES.length], 30]);
+    setTimeout(pronta, 800);
+  }, 33);
 }
 function carta(P) {
   const corpo = el('p'), de = el('p', { className:'de' }), b = el('button', { className:'botao', textContent:'Ver a minha árvore', style:'visibility:hidden' }), txt = DADOS.recado; let i = 0;
@@ -241,7 +354,7 @@ function carta(P) {
   const tudo = () => { clearInterval(t); corpo.textContent = txt; de.textContent = DADOS.de; b.style.visibility = 'visible' };
   const t = setInterval(() => { corpo.textContent = txt.slice(0, ++i); if (i % 3 === 0 && txt[i] > ' ') Som.fx('letra'); if (i >= txt.length) tudo() }, 32);
   if (calmo) tudo(); caixa.onclick = tudo;
-  b.onclick = e => { e.stopPropagation(); P.hidden = true; P.replaceChildren(); app('abriu'); inicio(); surgem = calmo ? 99 : 0 };
+  b.onclick = e => { e.stopPropagation(); P.hidden = true; P.className = ''; P.replaceChildren(); document.body.classList.remove('abrindo'); noLugar = true; app('abriu'); inicio(); surgem = calmo ? 99 : 0 };
 }
 
 /* ---------- som das cordas ---------- */
@@ -303,8 +416,6 @@ const semCordas = Object.assign(document.createElement('canvas'), { width:9, hei
   poe(k, caixa(20, 17, ['#2a1f4a','#4d3c80','#191130'], ['#d42f4c','#ff6d86','#8f1c36'], r => { [[3,12],[15,11],[4,18],[15,18]].forEach(([a, b]) => { r('#8b6fc4', a, b, 1, 1); r('#8b6fc4', a + 2, b, 1, 1); r('#8b6fc4', a, b + 1, 3, 1); r('#8b6fc4', a + 1, b + 2, 1, 1) }) }), 41, 154);
   poe(k, caixa(15, 11, ['#7d48b8','#a878e0','#542c85'], ['#f9c74f','#fff0a8','#c08a1e'], r => { estrela(r, 2, 11, '#e3c8ff'); estrela(r, 12, 12, '#e3c8ff') }), 57, 161);
   poe(k, caixa(9, 7, ['#e2dcf2','#ffffff','#b3a8d0'], ['#d42f4c','#ff6d86','#8f1c36'], null), 49, 167);
-  for (let a = 0; a < 26; a++) r('#1b1230', 149 + a * .4, 173 + Math.round(3 * Math.sin(a / 8)), 1, 1);
-  poe(k, pintaInterface(), 113, 164);
   // letreiro: texto comum sem suavização vira pixel
   const t = document.createElement('canvas'); t.width = W; t.height = 24; const q = t.getContext('2d');
   q.font = 'bold 17px Menlo,monospace'; q.textAlign = 'center'; q.fillText('FELIZ NATAL', CX, 17);
@@ -490,14 +601,16 @@ function gatinho() {
 function naInterface(e) { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H; return x > 119 && x < 149 && y > 163 && y < 177 }
 function naCaveira(e) { const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H; return x > 169 && x < 183 && y > 146 && y < 162 }
 function naBolinha(e) { const b = cv.getBoundingClientRect(); return !!caida && !caida.volta && Math.hypot((e.clientX - b.left) / b.width * W - caida.x, (e.clientY - b.top) / b.height * H - caida.y) < 9 }
+const aInterface = pintaInterface();
 function quadro() {
-  g.drawImage(fundo, 0, 0);
+  g.drawImage(fundo, 0, 0); const temInterface = noLugar || $('presente').hidden;   // na abertura, ela ainda está na caixa
+  if (temInterface) { for (let a = 0; a < 26; a++) R('#1b1230', 149 + a * .4, 173 + Math.round(3 * Math.sin(a / 8))); poe(g, aInterface, 113, 164) }
   for (let i = 0; i < 34; i++) if (rnd(i + Math.floor(q / 9 + rnd(i) * 9)) > .3) { const x = rnd(i + 40) * W; if (Math.abs(x - CX) > 50) R('#cfd6f5', x, 4 + rnd(i + 80) * 100) }
   g.globalAlpha = 1; const br = q % 14 < 7 ? '#fff3b0' : '#f9c74f';                                      // estrela do topo
   g.globalAlpha = q % 14 < 7 ? .22 : .12; R('#ffe98a', CX - 9, 24, 19, 5); R('#ffe98a', CX - 6, 20, 13, 13); R('#ffe98a', CX - 2, 16, 5, 20); g.globalAlpha = 1;
   [[0,1],[1,1],[2,3],[3,3],[4,13],[5,11],[6,9],[7,7],[8,7],[9,9]].forEach(([y, w]) => { R(br, CX - (w >> 1), 19 + y, w, 1); R('#d99a2b', CX + (w >> 1), 19 + y, 1, 1) }); R('#d99a2b', CX - 1, 28, 3, 1); R('#fff', CX, 21, 1, 3); R('#fff', CX - 2, 24, 2, 1);
   [[.45,24,0,1],[-.35,44,120,2],[.3,70,60,3]].forEach(([v, y, o, i]) => { const l = W + 30; morcego(((q * v + o) % l + l) % l - 15, y + Math.sin(q / 9 + i * 2) * 5, (q + i * 2) % 8 < 4) });
-  if (surgem < 99) { surgem += .5; if (surgem % 1 === 0 && surgem <= M.length && !atual && !Maquina.aberta) Som.fx('bolinha', surgem - 1) }
+  if (surgem < 99 && $('presente').hidden) { surgem += .5; if (surgem % 1 === 0 && surgem <= M.length && !atual && !Maquina.aberta) Som.fx('bolinha', surgem - 1) }
   for (const [y, h] of [[54,17],[83,28],[114,46],[146,58]]) for (let i = 0; i <= h / 3; i++) { const v = i / (h / 3) * 2 - 1;      // pisca-pisca
     const on = (i + (q >> 3)) % 3 === 0, c = ['#ffe98a', '#ff9eb5', '#cdb4fe', '#9be8ff'][i % 4], X = CX + v * (h - 4), Y = y + 4 * (1 - v * v) + 1; if (on) { g.globalAlpha = .28; R(c, X - 1, Y - 1, 4, 4); g.globalAlpha = 1 } R(on ? c : '#6b5a4a', X, Y, 2, 2); if (on) R('#fff', X, Y) }
   M.forEach((m, i) => { if (!POS[i] || i > surgem) return; const no = caida?.i === i, x = no ? Math.round(caida.x) : POS[i][0] + ((q + i * 7) % 48 < 6 ? 1 : 0), y = no ? Math.round(caida.y) : POS[i][1] - (i === foco && q % 6 < 3 ? 1 : 0), c = cor(m), on = sabe.has(m.id);
@@ -531,7 +644,7 @@ function quadro() {
     R('#1b1230', 173, 157, 6, 1 + abre); R('#fff', 173, 157, 1, 1); R('#fff', 175, 157, 1, 1); R('#fff', 177, 157, 1, 1); R('#f3eefb', 173, 158 + abre, 6, 2); R('#cbbfe2', 178, 158 + abre, 1, 2);
     if (n > 5) for (let i = 0; i < 6; i++) { const u = n - 5 - i; if (u > 0) morcego(170 - u * (1.2 + i * .9), 148 - u * (1.5 + rnd(i) * 1.7) + Math.sin(u / 2 + i) * 3, (n + i) % 4 < 2, g, '#0d0a16') }
   } else if (tocando || Som.soando) { const m = q % 6 < 3 ? 1 : 0; R('#1b1230', 173, 158, 6, 1 + m); R('#f3eefb', 173, 159 + m, 6, 2); R('#cbbfe2', 178, 159 + m, 1, 2) }                // a caveira canta
-  R(q % 20 < 10 ? '#4dff9a' : '#17442f', 131, 169, 1, 1);
+  if (temInterface) R(q % 20 < 10 ? '#4dff9a' : '#17442f', 131, 169, 1, 1);
   { const e = q % 190; if (e < 16) for (let i = 0; i < 6; i++) { g.globalAlpha = 1 - i / 6; R('#fff', 20 + e * 6 - i * 3, 26 + e * 1.5 - i, 2, 1) } g.globalAlpha = 1 }   // estrela cadente
   if (vibra) { vibra--; const v = vibra % 2 ? 1 : -1; g.drawImage(semCordas, 20, 88);   // corda inteira, presa na pestana e na ponte
     [[23, v, 0], [25, -v, 5]].forEach(([cx, d, fim]) => { const a = vibra > fim ? d : 0; R('#fff', cx, 88, 1, 3); R('#fff', cx + a, 91, 1, 54); R('#fff', cx, 145, 1, 3) }); if (vibra > 6) { SPR(NOTA, 33, 104 + vibra, '#ff9eb5'); SPR(NOTA, 10, 96 + vibra, '#f9c74f') } }
