@@ -29,6 +29,9 @@ while IFS=$'\t' read -r tam arq; do
 done < "$KIT/lista.txt"
 [ "$ruins" -eq 0 ] || para "$ruins arquivos não chegaram inteiros. Apague a pasta e abra o zip de novo."
 
+# sem isto, a marca de "baixado da internet" passa do kit para o que for instalado, e até para a pasta Aplicativos
+xattr -dr com.apple.quarantine "$KIT" 2>/dev/null || true
+
 mkdir -p "$MUSIC"
 # no mesmo disco a cópia é um clone do APFS e não ocupa espaço
 precisa=8; [ "$(stat -f %d "$KIT")" != "$(stat -f %d "$MUSIC")" ] || precisa=1
