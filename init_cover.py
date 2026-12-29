@@ -26,7 +26,7 @@ colar), e monta ~/Music/Covers/<artista> - <música>/:
 
     song and stems/<música>.mp3 + stems/     baixado e separado (modo full)
     garageband project/<Artista> - <Música>.band   cópia de templates/cover.band
-    exported mixes/  final video/            vazias, prontas para uso
+    raw videos/  exported mixes/  final video/     vazias, prontas para uso
 
 No fim abre o projeto no GarageBand e mostra os stems no Finder. O GarageBand
 não tem API para inserir faixas, então arrastar os stems é com você.

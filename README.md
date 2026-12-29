@@ -138,9 +138,24 @@ Um cover tem esta cara (o `init_cover.py` e o `--cover` montam igual):
 │       ├── no_guitar.wav    # ← tocar em cima
 │       └── bass.wav  drums.wav  vocals.wav  piano.wav  other.wav
 ├── garageband project/   Nirvana - Sappy.band (copiado do template)
+├── raw videos/           as gravações brutas (iPhone, Photo Booth, OBS)
 ├── exported mixes/       os bounces de áudio
 └── final video/          o vídeo do cover
 ```
+
+### Arquivar e trazer de volta
+
+O Mac fica só com os covers em andamento; os terminados moram no HD externo, em
+`HD Externo/Covers`.
+
+```bash
+./archive_cover.py "sappy"   # Mac -> HD, confere e apaga do Mac
+./restore_cover.py "sappy"   # HD -> Mac, a cópia do HD continua lá
+```
+
+O `archive_cover.py` leva só os stems `guitar` e `no_guitar` (`--all-stems` leva
+todos) e copia projeto, mixes e vídeo final para `OneDrive/Música/Covers`
+(`--no-cloud` pula). Os dois pedem o GarageBand fechado e o HD conectado.
 
 Os perfis de amp ficam à parte, numa biblioteca por artista compartilhada entre
 covers — `~/Music/NAM/Kurt Cobain/`, `~/Music/NAM/ZZ Top/` etc.

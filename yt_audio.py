@@ -53,12 +53,10 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from console import ColorFormatter, progress  # noqa: E402
+from covers import AUDIO_SUBDIR, COVER_SUBDIRS, COVERS_DIR  # noqa: E402
 
-# fora de um cover o download é avulso; músicas de cover vivem em COVERS_DIR
+# fora de um cover o download é avulso; músicas de cover vivem em covers.COVERS_DIR
 DEFAULT_OUTPUT_DIR = Path.home() / "Downloads"
-COVERS_DIR = Path.home() / "Music" / "Covers"
-COVER_SUBDIRS = ("song and stems", "garageband project", "exported mixes", "final video")
-AUDIO_SUBDIR = COVER_SUBDIRS[0]
 LOG_FILE = SCRIPT_DIR / "yt_audio.log"
 STEMS_MODES = ("full", "6s", "guitar", "noguitar")
 
@@ -232,7 +230,7 @@ def resolve_output_path(
 def cover_dir(name: str) -> Path:
     """Cria (se preciso) a pasta de um cover e devolve onde o áudio deve cair.
 
-    Estrutura: ~/Music/Covers/<nome>/ com as quatro pastas do fluxo. O download e
+    Estrutura: ~/Music/Covers/<nome>/ com as cinco pastas do fluxo. O download e
     os stems vão para "song and stems/"; as outras ficam prontas para uso.
     """
     base = COVERS_DIR / name
@@ -372,7 +370,7 @@ def main() -> int:
     )
     parser.add_argument(
         "-c", "--cover", metavar="NOME",
-        help="monta ~/Music/Covers/NOME/ com as 4 pastas do fluxo",
+        help="monta ~/Music/Covers/NOME/ com as 5 pastas do fluxo",
     )
     parser.add_argument(
         "-f", "--format", default="mp3",

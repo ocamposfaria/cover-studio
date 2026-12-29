@@ -23,7 +23,7 @@ while IFS= read -r c; do
   rm -rf "${KIT:?}/Covers/$c"
   cp -cRp "$HOME/Music/Covers/$c" "$KIT/Covers/"   # clone: no mesmo disco quase não ocupa espaço
   # sem os mixes e vídeos pessoais (as pastas vão vazias), e sem a guitarra de comparação
-  for p in "exported mixes" "final video"; do [ ! -d "$KIT/Covers/$c/$p" ] || find "$KIT/Covers/$c/$p" -mindepth 1 -delete; done
+  for p in "raw videos" "exported mixes" "final video"; do [ ! -d "$KIT/Covers/$c/$p" ] || find "$KIT/Covers/$c/$p" -mindepth 1 -delete; done
   find "$KIT/Covers/$c" \( -name .DS_Store -o -name guitar_6s.wav \) -delete
   if [ -n "${LEVE:-}" ]; then
     for s in drums bass vocals piano other; do rm -f "$KIT/Covers/$c/song and stems/stems/$s.wav"; done
